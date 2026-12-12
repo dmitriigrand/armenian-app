@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#d9503d" />
+    <meta name="description" content="Учите армянский алфавит, бытовые слова и разговорные фразы в приложении Айб." />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
+    <title>Айб — армянский язык</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="extended.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Главное меню">
+        <a class="brand" href="#top" aria-label="Айб, на главную">
+          <span class="brand-mark">ա</span>
+          <span>айб<span class="brand-dot">.</span></span>
+        </a>
+
+        <div class="course-label">ТВОЙ КУРС</div>
+        <div class="course-card">
+          <span class="course-flag" aria-hidden="true">🇦🇲</span>
+          <span><strong>Армянский</strong><small>Путь с самого начала</small></span>
+          <span class="chevron">⌄</span>
+        </div>
+
+        <div class="nav-label">ОБУЧЕНИЕ</div>
+        <nav class="main-nav">
+          <a class="nav-item active" id="course-nav" href="#lessons"><span class="nav-icon">▤</span>Уроки<span class="nav-current">●</span></a>
+          <a class="nav-item" id="alphabet-nav" href="#letter-picker"><span class="nav-icon alphabet-icon">Աբ</span>Алфавит</a>
+          <a class="nav-item muted" id="practice-nav" href="#practice"><span class="nav-icon">◉</span>Практика</a>
+          <a class="nav-item muted" id="reading-nav" href="#reading-series"><span class="nav-icon">Աբ</span>Читаем по буквам</a>
+          <a class="nav-item muted" id="phrasebook-nav" href="#phrasebook"><span class="nav-icon">Ա</span>Разговорник</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+          <div class="streak-card"><span class="streak-flame">✦</span><div><strong>Начни свой путь</strong><small>Один урок — уже победа</small></div></div>
+          <div class="profile"><span class="avatar">А</span><span><strong>Мой прогресс</strong><small>Начинающий</small></span><span class="profile-more">···</span></div>
+        </div>
+      </aside>
+
+      <main id="top" class="main-content">
+        <header class="topbar">
+          <div class="breadcrumbs"><span>Армянский</span><span class="crumb-slash">/</span><strong id="breadcrumb-title">Уроки по алфавиту</strong></div>
+          <div class="top-actions"><button class="install-app-button hidden" id="install-app-button" type="button"><span aria-hidden="true">↓</span><span>Установить</span></button><span class="level-pill"><span>✦</span> Начало пути</span><button class="help-button" aria-label="Помощь">?</button></div>
+        </header>
+
+        <nav class="mobile-tabs" aria-label="Разделы приложения">
+          <a class="selected" id="mobile-course-nav" href="#lessons">Уроки</a>
+          <a id="mobile-letters-nav" href="#letter-picker">Буквы</a>
+          <a id="mobile-practice-nav" href="#practice">Практика</a>
+          <a id="mobile-reading-nav" href="#reading-series">Чтение</a>
+          <a id="mobile-phrasebook-nav" href="#phrasebook">Фразы</a>
+        </nav>
+
+        <section class="lesson-layout" id="lessons">
+          <div class="lesson-column">
+            <div class="lesson-heading">
+              <div class="eyebrow"><span class="eyebrow-line"></span><span id="lesson-count">УРОК 01 · 5 МИНУТ</span></div>
+              <h1 id="lesson-title">Знакомство с<br /><span>буквой Ա</span></h1>
+              <p id="lesson-intro">Начнем с самого начала — с первой буквы армянского алфавита.</p>
+            </div>
+
+            <div class="letter-picker" id="letter-picker">
+              <label for="letter-select">Выбрать букву для изучения или повторения</label>
+              <select id="letter-select" aria-label="Выбрать букву"></select>
+            </div>
+
+            <article class="letter-card" id="letter-card" aria-live="polite">
+              <div class="card-top"><span class="sound-chip"><span class="sound-dot"></span>ГЛАСНАЯ</span><button class="audio-button" id="speak-button" aria-label="Послушать произношение">♫ <span>Послушать</span></button></div>
+              <div class="letter-pair"><span id="letter-capital">Ա</span><span id="letter-lower">ա</span></div>
+              <div class="letter-divider"></div>
+              <div class="pronunciation"><span class="pronounce-label">ЗВУЧИТ КАК</span><strong id="letter-sound">«а»</strong><span class="pronounce-note" id="pronounce-note">аист</span></div>
+              <figure class="letter-visual" aria-labelledby="letter-visual-caption">
+                <span class="letter-illustration" id="letter-illustration" aria-hidden="true">🐦</span>
+                <figcaption id="letter-visual-caption">аист</figcaption>
+              </figure>
+              <p class="letter-description hidden" id="letter-description"></p>
+              <div class="card-decoration decoration-one"></div><div class="card-decoration decoration-two"></div>
+            </article>
+
+            <article class="word-card" id="word-card">
+              <div class="word-top"><div><span class="section-kicker" id="exercise-count">УПРАЖНЕНИЕ 1 ИЗ 20</span><h2 id="exercise-question">Какое это русское слово?</h2></div><span class="sparkle">✳</span></div>
+              <div class="exercise-word" id="exercise-word">Աист</div>
+              <div class="exercise-pronunciation" id="exercise-pronunciation"></div>
+              <button class="hint-button" id="exercise-hint" type="button" aria-expanded="false">Подсказка</button>
+              <p class="exercise-answer hidden" id="exercise-answer" aria-live="polite"></p>
+            </article>
+
+            <article class="completion-card hidden" id="completion-card">
+              <span class="completion-mark">✓</span><span class="section-kicker">КУРС ЗАВЕРШЁН</span>
+              <h2>Շնորհավորում եմ!</h2><p>Поздравляем! Ты прошёл алфавит и 20 упражнений по базовым словам и фразам.</p>
+              <div class="completion-themes" id="completion-themes"></div>
+            </article>
+
+            <article class="sentence-card hidden" id="sentence-card" aria-live="polite">
+              <div class="sentence-heading"><div><span class="section-kicker">СОБЕРИ ИЗ ЗНАКОМЫХ БУКВ</span><h2>Прочитай предложение</h2></div><span class="sentence-level" id="sentence-level">1 буква уже доступна</span></div>
+              <div class="sentence-mixed" id="sentence-mixed">Աня дома.</div>
+            </article>
+
+            <div class="answer-panel" id="answer-panel"><div class="answer-options" id="answer-options"></div><p class="answer-feedback" id="answer-feedback" role="status"></p></div>
+
+            <div class="lesson-footer"><div class="progress-wrap"><div class="progress-label"><span>ТВОЙ ПРОГРЕСС</span><strong id="progress-copy">Урок 1 из 39</strong></div><div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div></div><button class="share-button" id="share-button" type="button" aria-label="Поделиться уроком в Telegram"><span>↗</span> Telegram</button><button class="previous-button" id="previous-button" type="button">← Назад</button><button class="next-button" id="next-button">Понятно <span>→</span></button></div>
+          </div>
+
+          <aside class="lesson-rail" aria-label="План уроков">
+            <div class="rail-heading"><div><span class="section-kicker" id="rail-kicker">ВОСТОЧНОАРМЯНСКИЙ</span><h2 id="rail-title">Все буквы</h2></div><span class="chapter-count" id="chapter-count">01/39</span></div>
+            <div class="lesson-list" id="lesson-list"></div>
+            <div class="tip-card"><span class="tip-icon">✦</span><strong>Маленькие шаги</strong><p>Одна буква за раз — так они запомнятся надолго.</p><div class="tip-signature">քեզ մոտ կստացվի <span>·</span> у тебя получится</div></div>
+            <div class="alphabet-note" id="alphabet-note"><span class="note-icon">Ա</span><span>Восточноармянский алфавит<br /><strong>39 букв</strong></span><span class="note-arrow">↗</span></div>
+          </aside>
+        </section>
+
+        <section class="practice-view hidden" id="practice" aria-labelledby="practice-title">
+          <div class="practice-heading">
+            <span class="eyebrow"><span class="eyebrow-line"></span>СВОЯ ПОДБОРКА</span>
+            <h1 id="practice-title">Практика с выбранными буквами</h1>
+            <p>Отметь несколько букв — приложение покажет слова и предложения, где они встречаются.</p>
+          </div>
+          <div class="practice-panel">
+            <h2>Какие буквы взять в упражнение?</h2>
+            <div class="practice-letter-grid" id="practice-letter-grid"></div>
+            <p class="practice-selection-note" id="practice-selection-note">Выбери хотя бы одну букву.</p>
+          </div>
+          <div class="practice-results hidden" id="practice-results">
+            <section class="practice-result-group"><h2>Слова</h2><div class="practice-word-grid" id="practice-words"></div><div class="practice-pager"><button id="practice-word-previous" type="button">← Назад</button><span id="practice-word-count">1 из 1</span><button id="practice-word-next" type="button">Далее →</button></div></section>
+            <section class="practice-result-group"><h2>Предложения</h2><div class="practice-sentence-list" id="practice-sentences"></div><div class="practice-pager"><button id="practice-sentence-previous" type="button">← Назад</button><span id="practice-sentence-count">1 из 1</span><button id="practice-sentence-next" type="button">Далее →</button></div></section>
+          </div>
+        </section>
+
+        <section class="phrasebook-view hidden" id="phrasebook" aria-labelledby="phrasebook-title">
+          <div class="phrasebook-heading">
+            <span class="eyebrow"><span class="eyebrow-line"></span>ВОСТОЧНОАРМЯНСКИЙ</span>
+            <h1 id="phrasebook-title">Живой армянский</h1>
+            <p>Настоящие выражения на каждый день: поздоровайся, спроси дорогу, закажи в кафе или попроси о помощи.</p>
+          </div>
+          <div class="phrasebook-toolbar">
+            <label for="phrase-level">Уровень</label>
+            <select id="phrase-level" aria-label="Выбрать уровень">
+              <option value="beginner">Начинающий</option>
+              <option value="intermediate">Средний</option>
+              <option value="advanced">Продвинутый</option>
+              <option value="all">Все уровни</option>
+            </select>
+            <label for="phrase-category">Тема</label>
+            <select id="phrase-category" aria-label="Выбрать тему разговорника"></select>
+          </div>
+          <article class="real-phrase-card" aria-live="polite">
+            <div class="phrase-card-meta"><span class="section-kicker" id="phrase-count">ФРАЗА 1 ИЗ 5</span><span class="phrase-badges"><span id="phrase-level-badge" class="phrase-badge">НАЧИНАЮЩИЙ</span><span id="phrase-kind-badge" class="phrase-badge">ФРАЗА</span></span></div>
+            <div class="real-phrase-armenian" id="phrase-armenian"></div>
+            <div class="real-phrase-pronunciation" id="phrase-pronunciation"></div>
+            <button class="hint-button" id="phrase-translation-toggle" type="button" aria-expanded="false">Перевод</button>
+            <p class="phrase-translation hidden" id="phrase-translation"></p>
+          </article>
+          <div class="phrasebook-controls">
+            <button class="previous-button" id="phrase-previous" type="button">← Назад</button>
+            <button class="next-button" id="phrase-next" type="button">Следующая фраза <span>→</span></button>
+          </div>
+          <section class="custom-phrasebook-panel" aria-labelledby="custom-phrasebook-title">
+            <span class="section-kicker">ТВОЙ СЛОВАРЬ</span>
+            <h2 id="custom-phrasebook-title">Добавь свои слова и темы</h2>
+            <div class="custom-phrasebook-grid">
+              <div class="custom-entry-card">
+                <h3>Новая тема</h3>
+                <label for="custom-category-name">Название категории</label>
+                <input id="custom-category-name" type="text" maxlength="36" placeholder="Например, В путешествии" />
+                <button id="add-custom-category" type="button">Добавить тему</button>
+                <p id="custom-category-feedback" class="custom-form-feedback" role="status"></p>
+              </div>
+              <div class="custom-entry-card">
+                <h3>Новое слово или фраза</h3>
+                <div class="custom-form-row">
+                  <label for="custom-phrase-category">Тема</label>
+                  <select id="custom-phrase-category" aria-label="Тема своей записи"></select>
+                </div>
+                <div class="custom-form-row custom-form-pair">
+                  <div><label for="custom-phrase-kind">Тип</label><select id="custom-phrase-kind"><option value="word">Слово</option><option value="phrase">Фраза</option></select></div>
+                  <div><label for="custom-phrase-level">Уровень</label><select id="custom-phrase-level"><option value="beginner">Начинающий</option><option value="intermediate">Средний</option><option value="advanced">Продвинутый</option></select></div>
+                </div>
+                <label for="custom-phrase-armenian">На армянском</label>
+                <input id="custom-phrase-armenian" type="text" maxlength="120" placeholder="Բարև" />
+                <label for="custom-phrase-pronunciation">Произношение</label>
+                <input id="custom-phrase-pronunciation" type="text" maxlength="120" placeholder="Barev (необязательно)" />
+                <label for="custom-phrase-translation">Перевод</label>
+                <input id="custom-phrase-translation" type="text" maxlength="180" placeholder="Привет" />
+                <button id="add-custom-phrase" type="button">Сохранить запись</button>
+                <p id="custom-phrase-feedback" class="custom-form-feedback" role="status"></p>
+              </div>
+            </div>
+            <p class="custom-storage-note">Свои записи сохраняются только в этом браузере на этом устройстве.</p>
+          </section>
+          <p class="phrasebook-sources">Подборка для восточноармянского собрана по <a href="https://www.tourismarmenia.org/tours/English-ArmenianTalkingTravelPhrasebook.pdf" target="_blank" rel="noopener noreferrer">разговорнику Tourism Armenia</a>, <a href="https://ftp.yerevancard.am/en/about-armenia/armenia/useful-phrases" target="_blank" rel="noopener noreferrer">Yerevan Card</a> и <a href="https://inarmenia.am/en/phrasebook" target="_blank" rel="noopener noreferrer">карманному разговорнику inArmenia</a>.</p>
+        </section>
+        <section class="reading-series-view hidden" id="reading-series" aria-labelledby="reading-series-title">
+          <div class="reading-series-heading">
+            <span class="eyebrow"><span class="eyebrow-line"></span>АЛФАВИТ · 10 БЛОКОВ</span>
+            <h1 id="reading-series-title">Читаем по буквам</h1>
+            <p>Сначала изучай буквы по одной: для каждой есть картинка и её звучание. После каждого блока читай предложения с его буквами, затем постепенно объединяй блоки. В восточноармянском алфавите 39 букв, поэтому последний блок содержит три.</p>
+          </div>
+          <article class="reading-card" aria-live="polite">
+            <div class="reading-card-meta"><span class="section-kicker" id="reading-step-count">БЛОК 1 · БУКВА 1/4</span><span class="reading-kind" id="reading-kind">БУКВА</span></div>
+            <div class="reading-letter" id="reading-letter">Ա · ա</div>
+            <p class="reading-prompt" id="reading-prompt"></p>
+            <figure class="reading-visual" id="reading-visual">
+              <span class="reading-illustration" id="reading-illustration" aria-hidden="true">🐦</span>
+              <figcaption id="reading-visual-caption">аист</figcaption>
+            </figure>
+            <p class="reading-transcription" id="reading-transcription">Транскрипция: /а/</p>
+            <p class="reading-description" id="reading-description"></p>
+            <div class="reading-example" id="reading-example">Աист</div>
+            <button class="hint-button hidden" id="reading-hint" type="button" aria-expanded="false" aria-controls="reading-hint-answer">Подсказка</button>
+            <p class="reading-hint-answer hidden" id="reading-hint-answer" aria-live="polite"></p>
+            <p class="reading-known" id="reading-known"></p>
+          </article>
+          <div class="reading-progress"><div class="progress-label"><span>ПРОЙДЕНО</span><strong id="reading-progress-copy">Блок 1 · буква 1 из 4</strong></div><div class="progress-track"><div class="progress-fill" id="reading-progress-fill"></div></div></div>
+          <div class="reading-controls"><button class="previous-button" id="reading-previous" type="button">← Назад</button><button class="audio-button" id="reading-speak" type="button">♫ Послушать</button><button class="next-button" id="reading-next" type="button">Далее <span>→</span></button></div>
+        </section>
+        <footer class="page-footer"><span>Сделано с любовью к языку <span class="heart">♥</span></span><span>Ա · Բ · Գ</span></footer>
+      </main>
+    </div>
+    <script src="app.js"></script>
+  </body>
+</html>

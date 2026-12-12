@@ -1,0 +1,8 @@
+{
+  "name": "ayb-armenian-alphabet",
+  "private": true,
+  "scripts": {
+    "build": "node --test && node scripts/build-cloudflare.mjs",
+    "test": "node --test"
+  }
+}
