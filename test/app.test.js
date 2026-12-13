@@ -34,13 +34,15 @@ test("Android PWA manifest has standalone mode and required icon sizes", () => {
   const manifest = JSON.parse(manifestSource);
   const iconSizes = manifest.icons.flatMap((icon) => icon.sizes.split(" "));
 
-  assert.equal(manifest.short_name, "Айб");
+  assert.equal(manifest.name, "Армянский АБВ");
+  assert.equal(manifest.short_name, "АБВ");
   assert.equal(manifest.display, "standalone");
   assert.equal(manifest.start_url, "./");
   assert.ok(iconSizes.includes("192x192"));
   assert.ok(iconSizes.includes("512x512"));
   assert.match(serviceWorkerSource, /cache\.addAll\(APP_SHELL\)/);
-  assert.match(serviceWorkerSource, /ayb-android-shell-v10/);
+  assert.match(serviceWorkerSource, /armenian-abv-shell-v11/);
+  assert.match(serviceWorkerSource, /ayb-android-/);
   assert.match(serviceWorkerSource, /request\.mode === "navigate"/);
 
   for (const icon of manifest.icons) {

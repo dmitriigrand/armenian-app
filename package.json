@@ -1,5 +1,5 @@
 {
-  "name": "ayb-armenian-alphabet",
+  "name": "armenian-abv",
   "private": true,
   "scripts": {
     "build": "node --test && node scripts/build-cloudflare.mjs",

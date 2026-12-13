@@ -1214,7 +1214,7 @@ $("photo-save-words").addEventListener("click", () => {
 $("share-button").addEventListener("click", () => {
   if (phase === "topics") {
     const exercise = topicExercises[topicIndex];
-    const text = `${exercise.armenian} (${exercise.pronunciation}) — ${exercise.translation}.\n\nУчу армянский с приложением «Айб».`;
+    const text = `${exercise.armenian} (${exercise.pronunciation}) — ${exercise.translation}.\n\nУчу армянский с приложением «Армянский АБВ».`;
     const pageUrl = /^https?:\/\//.test(window.location.href) && !/localhost|127\.0\.0\.1/.test(window.location.href)
       ? window.location.href
       : "https://t.me";
@@ -1223,7 +1223,7 @@ $("share-button").addEventListener("click", () => {
   }
   const lesson = lessons[current];
   const exercise = lesson.words[wordIndex];
-  const text = `Армянская буква ${lesson.capital} ${lesson.lower} — звучит «${lesson.sound}».\n\n${exercise.mixed} → ${exercise.translation}\n\nУчу армянский с приложением «Айб».`;
+  const text = `Армянская буква ${lesson.capital} ${lesson.lower} — звучит «${lesson.sound}».\n\n${exercise.mixed} → ${exercise.translation}\n\nУчу армянский с приложением «Армянский АБВ».`;
   const pageUrl = /^https?:\/\//.test(window.location.href) && !/localhost|127\.0\.0\.1/.test(window.location.href)
     ? window.location.href
     : "https://t.me";

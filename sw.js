@@ -1,4 +1,4 @@
-const CACHE_NAME = "ayb-android-shell-v10";
+const CACHE_NAME = "armenian-abv-shell-v11";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -20,7 +20,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) => Promise.all(
-      keys.filter((key) => key.startsWith("ayb-android-") && key !== CACHE_NAME)
+      keys.filter((key) => key.startsWith("ayb-android-") || (key.startsWith("armenian-abv-") && key !== CACHE_NAME))
         .map((key) => caches.delete(key))
     )).then(() => self.clients.claim())
   );

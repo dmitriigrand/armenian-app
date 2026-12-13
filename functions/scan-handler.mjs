@@ -1,3 +1,5 @@
+import { checkScanRateLimit } from "./scan-rate-limit.mjs";
+
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 const MAX_TEXT_LENGTH = 5500;
 const MAX_WORDS = 60;
@@ -36,6 +38,19 @@ export async function handleScanRequest(request, env = {}, fetchImpl = fetch) {
   }
   const imageBytes = Math.floor(imageBase64.length * 3 / 4);
   if (imageBytes > MAX_IMAGE_BYTES) return jsonResponse({ error: "Снимок слишком большой. Выбери фото до 4 МБ." }, 413);
+
+  const rateLimit = await checkScanRateLimit(request, env.SCAN_LIMITS_DB);
+  if (!rateLimit.configured) return jsonResponse({ error: "Лимитер фото-перевода не настроен." }, 503);
+  if (!rateLimit.allowed) {
+    return new Response(JSON.stringify({ error: "Лимит сканирований исчерпан. Попробуй позже." }), {
+      status: 429,
+      headers: {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "retry-after": String(rateLimit.retryAfter)
+      }
+    });
+  }
 
   try {
     const googleHeaders = { "content-type": "application/json", "x-goog-api-key": env.GOOGLE_CLOUD_API_KEY };

@@ -5,6 +5,33 @@ import { fileURLToPath } from "node:url";
 import { handleScanRequest } from "../functions/scan-handler.mjs";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
+const localRateLimitValues = new Map();
+const localRateLimitStore = {
+  prepare(sql) {
+    return {
+      bind(key, limit, expiresAt, now) {
+        return {
+          async run() {
+            if (sql.startsWith("DELETE")) {
+              for (const [storedKey, value] of localRateLimitValues) {
+                if (value.expiresAt <= key) localRateLimitValues.delete(storedKey);
+              }
+              return { success: true };
+            }
+            return { success: true };
+          },
+          async first() {
+            const current = localRateLimitValues.get(key);
+            if (current && current.expiresAt > now && current.count >= limit) return null;
+            const count = current && current.expiresAt > now ? current.count + 1 : 1;
+            localRateLimitValues.set(key, { count, expiresAt: current && current.expiresAt > now ? current.expiresAt : expiresAt });
+            return { count };
+          }
+        };
+      }
+    };
+  }
+};
 const mimeTypes = {
   ".css": "text/css; charset=utf-8", ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".png": "image/png",
@@ -43,7 +70,7 @@ const server = createServer(async (request, response) => {
       headers: { "content-type": request.headers["content-type"] || "application/json" },
       body: request.method === "GET" || request.method === "HEAD" ? undefined : Buffer.concat(chunks)
     });
-    const result = await handleScanRequest(localRequest, await loadLocalSecrets());
+    const result = await handleScanRequest(localRequest, { ...(await loadLocalSecrets()), SCAN_LIMITS_DB: localRateLimitStore });
     response.writeHead(result.status, Object.fromEntries(result.headers));
     response.end(await result.text());
     return;
@@ -66,6 +93,6 @@ const server = createServer(async (request, response) => {
 
 const port = Number(process.env.PORT || 8788);
 server.listen(port, "127.0.0.1", () => {
-  console.log(`Айб локально: http://127.0.0.1:${port}/ (PID ${process.pid})`);
+  console.log(`Армянский АБВ локально: http://127.0.0.1:${port}/ (PID ${process.pid})`);
   if (!process.env.GOOGLE_CLOUD_API_KEY) console.log("Для OCR и перевода добавь GOOGLE_CLOUD_API_KEY в .dev.vars.");
 });

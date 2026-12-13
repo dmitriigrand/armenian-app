@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { handleScanRequest } from "../functions/scan-handler.mjs";
+import { checkScanRateLimit } from "../functions/scan-rate-limit.mjs";
 
 function request(body, method = "POST") {
   return new Request("http://localhost/api/scan", {
@@ -8,6 +9,36 @@ function request(body, method = "POST") {
     headers: { "content-type": "application/json" },
     body: method === "GET" ? undefined : JSON.stringify(body)
   });
+}
+
+function rateLimitStore() {
+  const values = new Map();
+  return {
+    prepare(sql) {
+      return {
+        bind(key, limit, expiresAt, now) {
+          return {
+            async run() {
+              if (sql.startsWith("DELETE")) {
+                for (const [storedKey, value] of values) {
+                  if (value.expiresAt <= key) values.delete(storedKey);
+                }
+                return { success: true };
+              }
+              return { success: true };
+            },
+            async first() {
+              const current = values.get(key);
+              if (current && current.expiresAt > now && current.count >= limit) return null;
+              const count = current && current.expiresAt > now ? current.count + 1 : 1;
+              values.set(key, { count, expiresAt: current && current.expiresAt > now ? current.expiresAt : expiresAt });
+              return { count };
+            }
+          };
+        }
+      };
+    }
+  };
 }
 
 test("scan route validates method, credentials, image type, and payload size", async () => {
@@ -28,7 +59,7 @@ test("scan route runs Armenian OCR, translates text and words, and returns dicti
   };
   const response = await handleScanRequest(
     request({ imageBase64: "aGVsbG8=", mimeType: "image/jpeg" }),
-    { GOOGLE_CLOUD_API_KEY: "local-test-key" },
+    { GOOGLE_CLOUD_API_KEY: "local-test-key", SCAN_LIMITS_DB: rateLimitStore() },
     fetchMock
   );
   const payload = await response.json();
@@ -54,9 +85,77 @@ test("scan route reports photos without recognized text without calling translat
   let fetchCount = 0;
   const response = await handleScanRequest(
     request({ imageBase64: "aGVsbG8=", mimeType: "image/jpeg" }),
-    { GOOGLE_CLOUD_API_KEY: "local-test-key" },
+    { GOOGLE_CLOUD_API_KEY: "local-test-key", SCAN_LIMITS_DB: rateLimitStore() },
     async () => { fetchCount += 1; return Response.json({ responses: [{}] }); }
   );
   assert.equal(response.status, 422);
   assert.equal(fetchCount, 1);
+});
+
+test("scan route limits each client to five valid scan attempts per minute", async () => {
+  const store = rateLimitStore();
+  const env = { GOOGLE_CLOUD_API_KEY: "local-test-key", SCAN_LIMITS_DB: store };
+  const headers = { "content-type": "application/json", "cf-connecting-ip": "203.0.113.8" };
+  let fetchCount = 0;
+  const fetchMock = async () => {
+    fetchCount += 1;
+    return Response.json({ responses: [{}] });
+  };
+  const send = () => handleScanRequest(new Request("http://localhost/api/scan", {
+    method: "POST", headers, body: JSON.stringify({ imageBase64: "aGVsbG8=", mimeType: "image/jpeg" })
+  }), env, fetchMock);
+
+  for (let index = 0; index < 5; index += 1) assert.equal((await send()).status, 422);
+  const blocked = await send();
+  assert.equal(blocked.status, 429);
+  assert.ok(Number(blocked.headers.get("retry-after")) > 0);
+  assert.equal(fetchCount, 5);
+});
+
+test("scan route fails closed if the Cloudflare D1 rate-limit binding is missing", async () => {
+  const response = await handleScanRequest(
+    request({ imageBase64: "aGVsbG8=", mimeType: "image/jpeg" }),
+    { GOOGLE_CLOUD_API_KEY: "local-test-key" },
+    async () => { throw new Error("Google API should not be called"); }
+  );
+  assert.equal(response.status, 503);
+});
+
+test("scan limiter enforces the per-IP daily ceiling", async () => {
+  const store = rateLimitStore();
+  for (let index = 0; index < 30; index += 1) {
+    const result = await checkScanRateLimit(
+      new Request("https://example.test/api/scan", { headers: { "cf-connecting-ip": "203.0.113.12" } }),
+      store,
+      Date.UTC(2026, 0, 1) + index * 60_000
+    );
+    assert.equal(result.allowed, true);
+  }
+  const blocked = await checkScanRateLimit(
+    new Request("https://example.test/api/scan", { headers: { "cf-connecting-ip": "203.0.113.12" } }),
+    store,
+    Date.UTC(2026, 0, 1) + 30 * 60_000
+  );
+  assert.equal(blocked.allowed, false);
+  assert.ok(blocked.retryAfter > 0);
+});
+
+test("scan limiter enforces the global 100-scan daily ceiling", async () => {
+  const store = rateLimitStore();
+  const now = Date.UTC(2026, 0, 1);
+  for (let index = 0; index < 100; index += 1) {
+    const result = await checkScanRateLimit(
+      new Request("https://example.test/api/scan", { headers: { "cf-connecting-ip": `198.51.100.${index + 1}` } }),
+      store,
+      now
+    );
+    assert.equal(result.allowed, true);
+  }
+  const blocked = await checkScanRateLimit(
+    new Request("https://example.test/api/scan", { headers: { "cf-connecting-ip": "198.51.100.200" } }),
+    store,
+    now
+  );
+  assert.equal(blocked.allowed, false);
+  assert.equal(blocked.retryAfter, 86_400);
 });

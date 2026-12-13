@@ -27,11 +27,11 @@ npm run build
 
 Скрипт запускает тесты и собирает публикуемые файлы в `dist/`. Сборка включает HTML, CSS, JavaScript, manifest, service worker и иконки. Папка `dist/` исключена из Git: Cloudflare создаёт её при сборке из исходников.
 
-## Подключение GitLab к Cloudflare
+## Публикация через GitHub
 
-1. Сначала отправьте ветку `main` в GitLab.
-2. В Cloudflare откройте **Workers & Pages → Create application → Pages → Connect to Git** и подключите GitLab.
-3. Выберите GitLab-проект и production-ветку `main`.
+1. Отправьте репозиторий в GitHub. Для этой рабочей версии используйте отдельную ветку `photo-ocr-translation-local`, не меняя production-ветку.
+2. В Cloudflare откройте **Workers & Pages → Create application → Pages → Connect to Git** и подключите GitHub.
+3. Выберите репозиторий и production-ветку `main`. Включите Preview deployments для остальных веток.
 4. Укажите настройки:
 
 | Поле | Значение |
@@ -44,9 +44,17 @@ npm run build
 
 После подключения проекта открой **Settings → Variables and Secrets** и добавь секрет `GOOGLE_CLOUD_API_KEY` со значением API key. Функции берут его из `context.env`; ключ не включается в собранные клиентские файлы.
 
+Создай D1 database для лимитов через **Workers & Pages → D1 SQL Database → Create database**, например `armenian-abv-limits`. В базе выполни SQL из `migrations/0001_scan_limits.sql`. Затем в Pages project открой **Settings → Bindings → Add → D1 database**, укажи variable name `SCAN_LIMITS_DB` и выбери эту базу. Добавь binding для Preview и Production и повторно разверни проект. Без D1 binding `/api/scan` закрыт ответом 503.
+
+Маршрут атомарно ограничивает запросы: 5 в минуту и 30 в сутки на IP, а также 100 сканирований в сутки на весь проект. Глобальный дневной предел не даёт расходовать Vision без ограничений; счётчик D1 сбрасывается в полночь UTC. После превышения API отвечает `429` и сообщает время повтора.
+
+Для Cloud Translation API дополнительно выставь конечную квоту по символам в день: открой Google Cloud Console → **IAM & Admin → Quotas & System Limits**, выбери Cloud Translation API и найди `Characters sent to general model per project per day`. По умолчанию эта квота не ограничена. Для стартового лимита в 100 снимков можно задать 1 200 000 символов в день: один снимок может отправить до примерно 11 000 символов с распознанным текстом и отдельными словами. Настрой также квоту запросов в минуту.
+
+У Vision API в текущих стандартных квотах есть лимит запросов и распознавания в минуту, но отдельная ежедневная квота OCR не указана. Глобальный предел 100 сканирований в D1 поэтому служит дневным потолком вызовов Vision. Уменьши его в `functions/scan-rate-limit.mjs`, если хочешь более низкий максимум.
+
 Каталог `functions/` должен оставаться в корне проекта рядом с `dist/`: Cloudflare Pages обнаруживает Pages Functions из корня проекта, а не из каталога статических файлов. Для этой ветки используй Preview deployment; не переключай production branch на неё до проверки.
 
-Перед включением публичного фото-перевода также установи ограничение запросов к `/api/scan` и дневные квоты для обоих Google API. API key скрыт от браузера, но без ограничений посторонние могут вызывать этот публичный маршрут и расходовать квоту Google Cloud. Добавь `GOOGLE_CLOUD_API_KEY` отдельно и для Preview, и для Production environment Cloudflare.
+Добавь `GOOGLE_CLOUD_API_KEY` отдельно и для Preview, и для Production environment Cloudflare. Выбери тип **Secret / Encrypt**. Не храни ключ в GitHub Secrets: он нужен исполняемой Pages Function, поэтому должен быть именно Cloudflare runtime secret. Ограничь сам Google API key только Vision API и Translation API.
 
 После первой сборки Cloudflare выдаст HTTPS-адрес `*.pages.dev`. Новые коммиты в production-ветке будут запускать новую публикацию; остальные ветки можно использовать для preview deployments.
 
