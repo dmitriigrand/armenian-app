@@ -507,11 +507,13 @@ function showView(view) {
   const practice = view === "practice";
   const phrasebookView = view === "phrasebook";
   const readingView = view === "reading";
-  const course = !practice && !phrasebookView && !readingView;
+  const photoView = view === "photo";
+  const course = !practice && !phrasebookView && !readingView && !photoView;
   $("lessons").classList.toggle("hidden", !course);
   $("practice").classList.toggle("hidden", !practice);
   $("phrasebook").classList.toggle("hidden", !phrasebookView);
   $("reading-series").classList.toggle("hidden", !readingView);
+  $("photo-dictionary").classList.toggle("hidden", !photoView);
   ["course-nav", "mobile-course-nav", "mobile-letters-nav"].forEach((id) => {
     $(id).classList.toggle(id.startsWith("mobile-") ? "selected" : "active", course);
   });
@@ -527,8 +529,12 @@ function showView(view) {
     $(id).classList.toggle(id.startsWith("mobile-") ? "selected" : "active", readingView);
   });
   $("reading-nav").classList.toggle("muted", !readingView);
+  ["photo-nav", "mobile-photo-nav"].forEach((id) => {
+    $(id).classList.toggle(id.startsWith("mobile-") ? "selected" : "active", photoView);
+  });
+  $("photo-nav").classList.toggle("muted", !photoView);
   $("breadcrumb-title").textContent = phrasebookView ? "Разговорник"
-    : readingView ? "Читаем по буквам" : practice ? "Практика по буквам" : "Уроки по алфавиту";
+    : photoView ? "Фото-перевод" : readingView ? "Читаем по буквам" : practice ? "Практика по буквам" : "Уроки по алфавиту";
 }
 
 function renderReadingSeries() {
@@ -1033,6 +1039,8 @@ $("phrasebook-nav").addEventListener("click", (event) => { event.preventDefault(
 $("mobile-phrasebook-nav").addEventListener("click", (event) => { event.preventDefault(); showView("phrasebook"); });
 $("reading-nav").addEventListener("click", (event) => { event.preventDefault(); showView("reading"); renderReadingSeries(); });
 $("mobile-reading-nav").addEventListener("click", (event) => { event.preventDefault(); showView("reading"); renderReadingSeries(); });
+$("photo-nav").addEventListener("click", (event) => { event.preventDefault(); showView("photo"); });
+$("mobile-photo-nav").addEventListener("click", (event) => { event.preventDefault(); showView("photo"); });
 $("reading-previous").addEventListener("click", () => {
   readingStepIndex = Math.max(0, readingStepIndex - 1);
   localStorage.setItem(readingProgressKey, String(readingStepIndex));
@@ -1087,6 +1095,121 @@ $("phrase-translation-toggle").addEventListener("click", () => {
 });
 $("add-custom-category").addEventListener("click", addCustomCategory);
 $("add-custom-phrase").addEventListener("click", addCustomPhrase);
+
+let photoImage = null;
+let photoObjectUrl = null;
+$("photo-input").addEventListener("change", (event) => {
+  photoImage = event.target.files?.[0] || null;
+  $("photo-results").classList.add("hidden");
+  $("photo-save-status").textContent = "";
+  $("photo-status").textContent = photoImage ? `Выбрано: ${photoImage.name}` : "Выбери снимок, чтобы начать.";
+  $("photo-scan").disabled = !photoImage;
+  if (photoObjectUrl) URL.revokeObjectURL(photoObjectUrl);
+  photoObjectUrl = photoImage ? URL.createObjectURL(photoImage) : null;
+  $("photo-preview").src = photoObjectUrl || "";
+  $("photo-preview").classList.toggle("hidden", !photoImage);
+});
+
+function resizePhoto(file) {
+  return createImageBitmap(file).then((bitmap) => {
+    const scale = Math.min(1, 1800 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    canvas.getContext("2d", { alpha: false }).drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    return new Promise((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Не удалось подготовить фотографию.")), "image/jpeg", 0.82));
+  });
+}
+
+function renderPhotoWords(words) {
+  const list = $("photo-words");
+  list.replaceChildren();
+  for (const item of words) {
+    const row = document.createElement("div");
+    row.className = "photo-word-row";
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = true;
+    checkbox.setAttribute("aria-label", `Добавить слово ${item.word}`);
+    const word = document.createElement("strong");
+    word.textContent = item.word;
+    const translation = document.createElement("input");
+    translation.type = "text";
+    translation.maxLength = 180;
+    translation.value = item.translation;
+    translation.setAttribute("aria-label", `Перевод слова ${item.word}`);
+    row.append(checkbox, word, translation);
+    row.dataset.word = item.word;
+    list.append(row);
+  }
+}
+
+$("photo-scan").addEventListener("click", async () => {
+  if (!photoImage) return;
+  const button = $("photo-scan");
+  button.disabled = true;
+  $("photo-status").textContent = "Подготавливаем фото и распознаём текст…";
+  $("photo-results").classList.add("hidden");
+  try {
+    const imageBlob = await resizePhoto(photoImage);
+    if (imageBlob.size > 4 * 1024 * 1024) throw new Error("Фото после сжатия всё ещё больше 4 МБ. Выбери изображение поменьше.");
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error("Не удалось прочитать фотографию."));
+      reader.readAsDataURL(imageBlob);
+    });
+    const response = await fetch("/api/scan", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ imageBase64: dataUrl.split(",")[1], mimeType: "image/jpeg" })
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "Не удалось распознать фотографию.");
+    $("photo-recognized").value = result.recognizedText;
+    $("photo-translation").value = result.textTranslation;
+    renderPhotoWords(result.words);
+    $("photo-results").classList.remove("hidden");
+    $("photo-status").textContent = "Готово. Проверь распознавание и перевод перед сохранением.";
+  } catch (error) {
+    $("photo-status").textContent = error instanceof Error ? error.message : "Не удалось распознать снимок.";
+  } finally {
+    button.disabled = false;
+  }
+});
+
+$("photo-save-words").addEventListener("click", () => {
+  const selected = [...$("photo-words").children].filter((row) => row.querySelector("input[type=checkbox]").checked);
+  const entries = selected.map((row) => ({
+    category: "С фотографий", armenian: row.dataset.word, pronunciation: "—",
+    translation: row.querySelector("input[type=text]").value.trim(),
+    level: "beginner", kind: "word", custom: true
+  })).filter((entry) => entry.translation);
+  if (!entries.length) {
+    $("photo-save-status").textContent = "Выбери слова и проверь, что у каждого есть перевод.";
+    return;
+  }
+  const existing = new Set(customPhrasebook.map((entry) => `${entry.armenian.toLocaleLowerCase("hy")}\u0000${entry.translation.toLocaleLowerCase("ru")}`));
+  const added = entries.filter((entry) => !existing.has(`${entry.armenian.toLocaleLowerCase("hy")}\u0000${entry.translation.toLocaleLowerCase("ru")}`));
+  customPhrasebook.push(...added);
+  phrasebook.push(...added);
+  if (!customPhrasebookCategories.includes("С фотографий")) customPhrasebookCategories.push("С фотографий");
+  if (!phrasebookCategories.includes("С фотографий")) phrasebookCategories.push("С фотографий");
+  localStorage.setItem(customCategoriesKey, JSON.stringify(customPhrasebookCategories));
+  localStorage.setItem(customPhrasesKey, JSON.stringify(customPhrasebook));
+  selectedPhraseCategory = "С фотографий";
+  selectedPhraseLevel = "beginner";
+  phraseIndex = 0;
+  $("phrase-category").value = selectedPhraseCategory;
+  $("phrase-level").value = selectedPhraseLevel;
+  $("custom-phrase-category").value = selectedPhraseCategory;
+  renderPhrasebookControls();
+  renderPhrasebook();
+  $("photo-save-status").textContent = added.length
+    ? `Добавлено в словарь: ${added.length}. Открыть записи можно в разделе «Разговорник».`
+    : "Эти слова с такими переводами уже есть в словаре.";
+});
 
 $("share-button").addEventListener("click", () => {
   if (phase === "topics") {

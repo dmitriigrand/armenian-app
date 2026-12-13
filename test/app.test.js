@@ -14,6 +14,11 @@ test("HTML содержит элементы, которыми управляе�
   assert.match(htmlSource, /id="word-card"/);
   assert.match(htmlSource, /id="exercise-answer"/);
   assert.match(htmlSource, /id="phrasebook"/);
+  assert.match(htmlSource, /id="photo-dictionary"/);
+  assert.match(htmlSource, /id="photo-nav"/);
+  assert.match(htmlSource, /id="photo-input"/);
+  assert.match(htmlSource, /id="photo-scan"/);
+  assert.match(htmlSource, /id="photo-save-words"/);
   assert.match(htmlSource, /id="reading-series"/);
   assert.match(htmlSource, /id="reading-next"/);
   assert.match(htmlSource, /id="mobile-reading-nav"/);

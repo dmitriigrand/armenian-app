@@ -37,6 +37,7 @@
           <a class="nav-item muted" id="practice-nav" href="#practice"><span class="nav-icon">◉</span>Практика</a>
           <a class="nav-item muted" id="reading-nav" href="#reading-series"><span class="nav-icon">Աբ</span>Читаем по буквам</a>
           <a class="nav-item muted" id="phrasebook-nav" href="#phrasebook"><span class="nav-icon">Ա</span>Разговорник</a>
+          <a class="nav-item muted" id="photo-nav" href="#photo-dictionary"><span class="nav-icon">▧</span>Фото-перевод</a>
         </nav>
 
         <div class="sidebar-bottom">
@@ -57,6 +58,7 @@
           <a id="mobile-practice-nav" href="#practice">Практика</a>
           <a id="mobile-reading-nav" href="#reading-series">Чтение</a>
           <a id="mobile-phrasebook-nav" href="#phrasebook">Фразы</a>
+          <a id="mobile-photo-nav" href="#photo-dictionary">Фото</a>
         </nav>
 
         <section class="lesson-layout" id="lessons">
@@ -196,6 +198,30 @@
             <p class="custom-storage-note">Свои записи сохраняются только в этом браузере на этом устройстве.</p>
           </section>
           <p class="phrasebook-sources">Подборка для восточноармянского собрана по <a href="https://www.tourismarmenia.org/tours/English-ArmenianTalkingTravelPhrasebook.pdf" target="_blank" rel="noopener noreferrer">разговорнику Tourism Armenia</a>, <a href="https://ftp.yerevancard.am/en/about-armenia/armenia/useful-phrases" target="_blank" rel="noopener noreferrer">Yerevan Card</a> и <a href="https://inarmenia.am/en/phrasebook" target="_blank" rel="noopener noreferrer">карманному разговорнику inArmenia</a>.</p>
+        </section>
+        <section class="photo-view hidden" id="photo-dictionary" aria-labelledby="photo-title">
+          <div class="phrasebook-heading">
+            <span class="eyebrow"><span class="eyebrow-line"></span>КАМЕРА · OCR · ПЕРЕВОД</span>
+            <h1 id="photo-title">Слово с фотографии</h1>
+            <p>Сфотографируй армянский текст. Мы распознаем его, предложим перевод и дадим выбрать слова для словаря.</p>
+          </div>
+          <div class="photo-panel">
+            <label class="photo-picker" for="photo-input"><span aria-hidden="true">▧</span><strong>Сделать снимок или выбрать фото</strong><small>Подойдут печатные надписи и страницы с хорошим освещением</small></label>
+            <input id="photo-input" class="hidden" type="file" accept="image/*" capture="environment" />
+            <img id="photo-preview" class="photo-preview hidden" alt="Выбранная фотография текста" />
+            <button class="next-button photo-scan-button" id="photo-scan" type="button" disabled>Распознать и перевести <span>→</span></button>
+            <p id="photo-status" class="custom-form-feedback" role="status" aria-live="polite">Выбери снимок, чтобы начать.</p>
+          </div>
+          <div id="photo-results" class="photo-results hidden">
+            <label for="photo-recognized">Распознанный текст на армянском</label>
+            <textarea id="photo-recognized" rows="4" maxlength="6000"></textarea>
+            <label for="photo-translation">Перевод текста на русский</label>
+            <textarea id="photo-translation" rows="4" maxlength="12000"></textarea>
+            <div class="photo-word-heading"><h2>Слова для словаря</h2><p>Проверь перевод и отметь нужные слова.</p></div>
+            <div id="photo-words" class="photo-word-list"></div>
+            <button class="next-button" id="photo-save-words" type="button">Добавить выбранные слова <span>→</span></button>
+            <p id="photo-save-status" class="custom-form-feedback" role="status"></p>
+          </div>
         </section>
         <section class="reading-series-view hidden" id="reading-series" aria-labelledby="reading-series-title">
           <div class="reading-series-heading">
