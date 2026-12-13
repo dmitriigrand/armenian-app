@@ -1098,6 +1098,7 @@ $("add-custom-phrase").addEventListener("click", addCustomPhrase);
 
 let photoImage = null;
 let photoObjectUrl = null;
+$("photo-input").addEventListener("click", (event) => { event.target.value = ""; });
 $("photo-input").addEventListener("change", (event) => {
   photoImage = event.target.files?.[0] || null;
   $("photo-results").classList.add("hidden");
@@ -1110,16 +1111,53 @@ $("photo-input").addEventListener("change", (event) => {
   $("photo-preview").classList.toggle("hidden", !photoImage);
 });
 
-function resizePhoto(file) {
-  return createImageBitmap(file).then((bitmap) => {
-    const scale = Math.min(1, 1800 / Math.max(bitmap.width, bitmap.height));
+async function resizePhoto(file) {
+  let bitmap = null;
+  let fallbackUrl = null;
+  try {
+    let source;
+    let width;
+    let height;
+    if (typeof createImageBitmap === "function") {
+      try {
+        bitmap = await createImageBitmap(file);
+        source = bitmap;
+        width = bitmap.width;
+        height = bitmap.height;
+      } catch {
+        // Some mobile browsers cannot decode camera formats through createImageBitmap.
+      }
+    }
+    if (!source) {
+      fallbackUrl = URL.createObjectURL(file);
+      const image = new Image();
+      image.src = fallbackUrl;
+      if (typeof image.decode === "function") {
+        await image.decode();
+      } else {
+        await new Promise((resolve, reject) => {
+          image.onload = resolve;
+          image.onerror = () => reject(new Error("decode failed"));
+        });
+      }
+      source = image;
+      width = image.naturalWidth;
+      height = image.naturalHeight;
+    }
+    const scale = Math.min(1, 1800 / Math.max(width, height));
     const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-    canvas.getContext("2d", { alpha: false }).drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    bitmap.close();
-    return new Promise((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Не удалось подготовить фотографию.")), "image/jpeg", 0.82));
-  });
+    canvas.width = Math.max(1, Math.round(width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
+    const context = canvas.getContext("2d", { alpha: false });
+    if (!context) throw new Error("canvas unavailable");
+    context.drawImage(source, 0, 0, canvas.width, canvas.height);
+    return await new Promise((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Не удалось подготовить фотографию.")), "image/jpeg", 0.82));
+  } catch {
+    throw new Error("Не удалось открыть фото. Попробуй выбрать JPG или PNG.");
+  } finally {
+    bitmap?.close();
+    if (fallbackUrl) URL.revokeObjectURL(fallbackUrl);
+  }
 }
 
 function renderPhotoWords(words) {

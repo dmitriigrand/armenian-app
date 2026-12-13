@@ -17,6 +17,8 @@ test("HTML содержит элементы, которыми управляе�
   assert.match(htmlSource, /id="photo-dictionary"/);
   assert.match(htmlSource, /id="photo-nav"/);
   assert.match(htmlSource, /id="photo-input"/);
+  assert.match(htmlSource, /id="photo-input" class="photo-input" type="file" accept="image\/\*"/);
+  assert.doesNotMatch(htmlSource, /id="photo-input"[^>]*capture=/);
   assert.match(htmlSource, /id="photo-scan"/);
   assert.match(htmlSource, /id="photo-save-words"/);
   assert.match(htmlSource, /id="reading-series"/);
