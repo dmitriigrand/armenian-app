@@ -42,6 +42,8 @@ npm run build
 | Build output directory | `dist` |
 | Environment variables | Не требуются для сборки статических файлов |
 
+Для Pages с Git-интеграцией не задавай отдельную команду развёртывания: после сборки Cloudflare Pages сам публикует `dist` и Functions из `functions/`. Не используй `npx wrangler preview` в поле deploy command — это команда Workers Preview, для которой требуется отдельная Wrangler-конфигурация `previews`, а этот проект собран как Pages. Если в логе появляется строка `Executing user deploy command`, проверь тип проекта и удали эту команду из настроек сборки/деплоя; подключи репозиторий через Git integration именно к Cloudflare Pages.
+
 После подключения проекта открой **Settings → Variables and Secrets** и добавь секрет `GOOGLE_CLOUD_API_KEY` со значением API key. Функции берут его из `context.env`; ключ не включается в собранные клиентские файлы.
 
 Создай D1 database для лимитов через **Workers & Pages → D1 SQL Database → Create database**, например `armenian-abv-limits`. В базе выполни SQL из `migrations/0001_scan_limits.sql`. Затем в Pages project открой **Settings → Bindings → Add → D1 database**, укажи variable name `SCAN_LIMITS_DB` и выбери эту базу. Добавь binding для Preview и Production и повторно разверни проект. Без D1 binding `/api/scan` закрыт ответом 503.
