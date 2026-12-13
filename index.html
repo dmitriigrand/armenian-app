@@ -206,7 +206,9 @@
             <p>Сфотографируй армянский текст. Мы распознаем его, предложим перевод и дадим выбрать слова для словаря.</p>
           </div>
           <div class="photo-panel">
+            <button class="photo-paste-button" id="photo-paste" type="button">Вставить скриншот из буфера</button>
             <label class="photo-picker"><input id="photo-input" class="photo-input" type="file" accept="image/*" /><span aria-hidden="true">▧</span><strong>Сделать снимок или выбрать фото</strong><small>Подойдут печатные надписи и страницы с хорошим освещением</small></label>
+            <p class="photo-paste-hint">На компьютере также можно нажать Ctrl+V или ⌘V.</p>
             <img id="photo-preview" class="photo-preview hidden" alt="Выбранная фотография текста" />
             <button class="next-button photo-scan-button" id="photo-scan" type="button" disabled>Распознать и перевести <span>→</span></button>
             <p id="photo-status" class="custom-form-feedback" role="status" aria-live="polite">Выбери снимок, чтобы начать.</p>

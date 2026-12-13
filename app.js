@@ -1098,17 +1098,66 @@ $("add-custom-phrase").addEventListener("click", addCustomPhrase);
 
 let photoImage = null;
 let photoObjectUrl = null;
-$("photo-input").addEventListener("click", (event) => { event.target.value = ""; });
-$("photo-input").addEventListener("change", (event) => {
-  photoImage = event.target.files?.[0] || null;
+
+function setPhotoImage(file) {
+  if (!file || !file.type?.startsWith("image/")) return false;
+  photoImage = file;
   $("photo-results").classList.add("hidden");
   $("photo-save-status").textContent = "";
-  $("photo-status").textContent = photoImage ? `Выбрано: ${photoImage.name}` : "Выбери снимок, чтобы начать.";
-  $("photo-scan").disabled = !photoImage;
+  $("photo-status").textContent = `Выбрано: ${file.name || "из буфера обмена"}`;
+  $("photo-scan").disabled = false;
   if (photoObjectUrl) URL.revokeObjectURL(photoObjectUrl);
-  photoObjectUrl = photoImage ? URL.createObjectURL(photoImage) : null;
-  $("photo-preview").src = photoObjectUrl || "";
-  $("photo-preview").classList.toggle("hidden", !photoImage);
+  photoObjectUrl = URL.createObjectURL(photoImage);
+  $("photo-preview").src = photoObjectUrl;
+  $("photo-preview").classList.remove("hidden");
+  return true;
+}
+
+$("photo-input").addEventListener("click", (event) => { event.target.value = ""; });
+$("photo-input").addEventListener("change", (event) => {
+  if (!setPhotoImage(event.target.files?.[0])) {
+    photoImage = null;
+    $("photo-status").textContent = "Выбери изображение, чтобы начать.";
+    $("photo-scan").disabled = true;
+    $("photo-preview").classList.add("hidden");
+  }
+});
+
+function imageFromPasteEvent(event) {
+  const items = [...(event.clipboardData?.items || [])];
+  for (const item of items) {
+    if (item.kind === "file" && item.type.startsWith("image/")) {
+      const file = item.getAsFile();
+      if (file) return file;
+    }
+  }
+  return [...(event.clipboardData?.files || [])].find((file) => file.type.startsWith("image/")) || null;
+}
+
+document.addEventListener("paste", (event) => {
+  const file = imageFromPasteEvent(event);
+  if (!file) return;
+  event.preventDefault();
+  setPhotoImage(file);
+});
+
+$("photo-paste").addEventListener("click", async () => {
+  if (!navigator.clipboard?.read) {
+    $("photo-status").textContent = "Буфер недоступен в этом браузере. Попробуй Ctrl+V или меню «Вставить».";
+    return;
+  }
+  try {
+    const items = await navigator.clipboard.read();
+    for (const item of items) {
+      const imageType = item.types.find((type) => type.startsWith("image/"));
+      if (!imageType) continue;
+      const blob = await item.getType(imageType);
+      if (setPhotoImage(new File([blob], `screenshot.${imageType.split("/")[1] || "png"}`, { type: imageType }))) return;
+    }
+    $("photo-status").textContent = "В буфере нет изображения. Скопируй скриншот и попробуй снова.";
+  } catch {
+    $("photo-status").textContent = "Не удалось прочитать буфер. Разреши доступ к нему и попробуй ещё раз.";
+  }
 });
 
 async function resizePhoto(file) {
