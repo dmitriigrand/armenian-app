@@ -52,6 +52,8 @@ async function loadLocalSecrets() {
   return env;
 }
 
+const localEnvironment = await loadLocalSecrets();
+
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, "http://127.0.0.1");
   if (url.pathname === "/api/scan") {
@@ -70,7 +72,7 @@ const server = createServer(async (request, response) => {
       headers: { "content-type": request.headers["content-type"] || "application/json" },
       body: request.method === "GET" || request.method === "HEAD" ? undefined : Buffer.concat(chunks)
     });
-    const result = await handleScanRequest(localRequest, { ...(await loadLocalSecrets()), SCAN_LIMITS_DB: localRateLimitStore });
+    const result = await handleScanRequest(localRequest, { ...localEnvironment, SCAN_LIMITS_DB: localRateLimitStore });
     response.writeHead(result.status, Object.fromEntries(result.headers));
     response.end(await result.text());
     return;
@@ -94,5 +96,5 @@ const server = createServer(async (request, response) => {
 const port = Number(process.env.PORT || 8788);
 server.listen(port, "127.0.0.1", () => {
   console.log(`Армянский АБВ локально: http://127.0.0.1:${port}/ (PID ${process.pid})`);
-  if (!process.env.GOOGLE_CLOUD_API_KEY) console.log("Для OCR и перевода добавь GOOGLE_CLOUD_API_KEY в .dev.vars.");
+  if (!localEnvironment.GOOGLE_CLOUD_API_KEY) console.log("Для OCR и перевода добавь GOOGLE_CLOUD_API_KEY в .dev.vars.");
 });
