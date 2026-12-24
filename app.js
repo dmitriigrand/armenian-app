@@ -592,18 +592,24 @@ function saveProgress() {
 
 function showView(view) {
   const practice = view === "practice";
+  const lettersView = view === "letters";
   const phrasebookView = view === "phrasebook";
   const readingView = view === "reading";
   const photoView = view === "photo";
-  const course = !practice && !phrasebookView && !readingView && !photoView;
+  const course = !practice && !lettersView && !phrasebookView && !readingView && !photoView;
   $("lessons").classList.toggle("hidden", !course);
   $("practice").classList.toggle("hidden", !practice);
+  $("letters").classList.toggle("hidden", !lettersView);
   $("phrasebook").classList.toggle("hidden", !phrasebookView);
   $("reading-series").classList.toggle("hidden", !readingView);
   $("photo-dictionary").classList.toggle("hidden", !photoView);
-  ["course-nav", "mobile-course-nav", "mobile-letters-nav"].forEach((id) => {
+  ["course-nav", "mobile-course-nav"].forEach((id) => {
     $(id).classList.toggle(id.startsWith("mobile-") ? "selected" : "active", course);
   });
+  ["alphabet-nav", "mobile-letters-nav"].forEach((id) => {
+    $(id).classList.toggle(id.startsWith("mobile-") ? "selected" : "active", lettersView);
+  });
+  $("alphabet-nav").classList.toggle("muted", !lettersView);
   ["practice-nav", "mobile-practice-nav"].forEach((id) => {
     $(id).classList.toggle(id.startsWith("mobile-") ? "selected" : "active", practice);
   });
@@ -718,6 +724,20 @@ function renderPracticePicker() {
       <span><strong>${lesson.capital}</strong><small>${lesson.sound}</small></span>
     </label>`).join("");
   renderPracticeResults();
+}
+
+function renderAlphabetPicker() {
+  $("alphabet-letter-grid").innerHTML = lessons.map((lesson, index) => `
+    <button class="alphabet-letter" type="button" data-letter="${index}" aria-label="Открыть букву ${lesson.capital}, ${lesson.sound}">
+      <strong>${lesson.capital}</strong><span>${lesson.lower}</span><small>${lesson.sound}</small>
+    </button>`).join("");
+  document.querySelectorAll(".alphabet-letter").forEach((button) => {
+    button.addEventListener("click", () => {
+      selectLetter(Number(button.dataset.letter));
+      showView("course");
+      $("lessons").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  });
 }
 
 function renderPhrasebook() {
@@ -1118,8 +1138,8 @@ $("practice-sentence-next").addEventListener("click", () => {
 
 $("course-nav").addEventListener("click", (event) => { event.preventDefault(); showView("course"); });
 $("mobile-course-nav").addEventListener("click", (event) => { event.preventDefault(); showView("course"); });
-$("mobile-letters-nav").addEventListener("click", (event) => { event.preventDefault(); showView("course"); $("letter-picker").scrollIntoView({ behavior: "smooth", block: "center" }); });
-$("alphabet-nav").addEventListener("click", (event) => { event.preventDefault(); showView("course"); $("letter-picker").scrollIntoView({ behavior: "smooth", block: "center" }); });
+$("mobile-letters-nav").addEventListener("click", (event) => { event.preventDefault(); showView("letters"); });
+$("alphabet-nav").addEventListener("click", (event) => { event.preventDefault(); showView("letters"); });
 $("practice-nav").addEventListener("click", (event) => { event.preventDefault(); showView("practice"); });
 $("mobile-practice-nav").addEventListener("click", (event) => { event.preventDefault(); showView("practice"); });
 $("phrasebook-nav").addEventListener("click", (event) => { event.preventDefault(); showView("phrasebook"); });
@@ -1588,4 +1608,5 @@ initializeGoogleAuth();
 
 render();
 renderPracticePicker();
+renderAlphabetPicker();
 renderPhrasebook();

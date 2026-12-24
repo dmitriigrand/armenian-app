@@ -97,6 +97,13 @@
 .practice-letter small{font-size:9px;color:#9a9b92}
 .practice-letter:has(input:checked){border-color:#db7868;background:#fff2ed;color:#cf5340;box-shadow:0 2px 8px #d9503d12}
 .practice-letter:has(input:checked) strong{color:#d9503d}
+.letters-view{max-width:900px;margin:34px auto 0}
+.alphabet-letter-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}
+.alphabet-letter{min-width:0;min-height:76px;display:grid;place-content:center;justify-items:center;gap:2px;border:1px solid #e9e6de;border-radius:10px;background:#faf9f5;color:#55574f;cursor:pointer;font-family:"DM Sans",sans-serif;transition:border-color .18s,background .18s,transform .18s}
+.alphabet-letter:hover,.alphabet-letter:focus-visible{border-color:#db7868;background:#fff2ed;transform:translateY(-1px);outline:none}
+.alphabet-letter strong{font:24px/1.05 serif;color:#d9503d}
+.alphabet-letter>span{font:18px/1 serif;color:#e58a77}
+.alphabet-letter small{font-size:9px;color:#8d8e84;white-space:nowrap}
 .practice-selection-note{font-size:11px;color:#888980;margin:12px 0 0}
 .practice-results{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .practice-result-group{min-width:0}
@@ -167,6 +174,7 @@
   .lesson-layout{grid-template-columns:minmax(0,1fr);max-width:580px;margin:24px auto 0}
   .lesson-rail{display:none}
   .practice-view{margin:25px auto 0}
+  .letters-view{margin:25px auto 0}
   .phrasebook-view{margin:25px auto 0}
   .reading-series-view{margin:25px auto 0}
   .reading-series-heading h1{font-size:29px}
@@ -174,6 +182,7 @@
   .reading-card{padding:16px}
   .custom-phrasebook-grid{grid-template-columns:1fr}
   .practice-letter-grid{grid-template-columns:repeat(7,minmax(0,1fr))}
+  .alphabet-letter-grid{grid-template-columns:repeat(7,minmax(0,1fr))}
 }
 .photo-view{max-width:760px;margin:42px auto}
 .photo-panel,.photo-results{margin-top:22px;padding:20px;border:1px solid #ebe8df;border-radius:14px;background:#fffefa}
@@ -221,6 +230,7 @@
   .next-button span{margin-left:7px}
   .page-footer{margin-top:28px}
   .practice-view{margin-top:20px}
+  .letters-view{margin-top:20px}
   .practice-heading h1{font-size:26px}
   .practice-heading p{font-size:12px}
   .phrasebook-view{margin-top:20px}
@@ -238,6 +248,9 @@
   .practice-letter-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
   .practice-letter{min-height:51px}
   .practice-letter strong{font-size:20px}
+  .alphabet-letter-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+  .alphabet-letter{min-height:68px}
+  .alphabet-letter strong{font-size:21px}
   .practice-results{grid-template-columns:1fr;gap:0}
   .practice-word strong{font-size:clamp(17px,5vw,21px)}
   .practice-pager button{min-height:44px;padding:9px 12px}
