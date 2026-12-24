@@ -1,6 +1,7 @@
 {
   "name": "armenian-abv",
   "private": true,
+  "packageManager": "pnpm@9.10.0",
   "scripts": {
     "build": "node --test && node scripts/build-cloudflare.mjs",
     "test": "node --test",
