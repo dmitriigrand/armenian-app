@@ -275,6 +275,93 @@ phrasebook.forEach((phrase) => {
 
 const customPhrasesKey = "ayb-custom-phrasebook-v1";
 const customCategoriesKey = "ayb-custom-phrasebook-categories-v1";
+const accountDataKeys = ["ayb-course-v4", "ayb-reading-series-v3", customPhrasesKey, customCategoriesKey];
+const accountDataOwnerKey = "ayb-account-data-owner";
+let activeGoogleUser = false;
+let activeGoogleSub = null;
+let accountSyncHydrated = false;
+let accountSyncTimer = null;
+let accountDataUploadQueue = Promise.resolve();
+
+function accountDataSnapshot() {
+  return Object.fromEntries(accountDataKeys.map((key) => [key, localStorage.getItem(key)]));
+}
+
+function accountDataDirtyKey(sub = activeGoogleSub) {
+  return sub ? `ayb-account-data-dirty:${sub}` : "";
+}
+
+function uploadAccountData() {
+  const upload = accountDataUploadQueue.catch(() => {}).then(async () => {
+    const snapshot = accountDataSnapshot();
+    const response = await fetch("/api/auth/data", {
+      method: "PUT", credentials: "same-origin",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ data: snapshot })
+    });
+    if (!response.ok) {
+      const result = await response.json().catch(() => ({}));
+      throw new Error(result.error || "Не удалось сохранить прогресс в аккаунте.");
+    }
+    localStorage.setItem(accountDataOwnerKey, activeGoogleSub);
+    localStorage.setItem(accountDataDirtyKey(), JSON.stringify(accountDataSnapshot()) === JSON.stringify(snapshot) ? "0" : "1");
+  });
+  accountDataUploadQueue = upload;
+  return upload;
+}
+
+function scheduleAccountDataUpload() {
+  if (!activeGoogleUser || !accountSyncHydrated) return;
+  localStorage.setItem(accountDataDirtyKey(), "1");
+  clearTimeout(accountSyncTimer);
+  accountSyncTimer = setTimeout(() => {
+    uploadAccountData().catch((error) => {
+      accountStatus.title = error.message;
+      accountStatus.textContent = "Ошибка синхронизации";
+      accountStatus.classList.add("account-profile-error");
+    });
+  }, 300);
+}
+
+function saveAccountValue(key, value) {
+  localStorage.setItem(key, value);
+  if (accountDataKeys.includes(key)) scheduleAccountDataUpload();
+}
+
+async function syncAccountData() {
+  const response = await fetch("/api/auth/data", { credentials: "same-origin" });
+  if (!response.ok) {
+    const result = await response.json().catch(() => ({}));
+    throw new Error(result.error || "Хранилище прогресса не настроено.");
+  }
+  const remote = await response.json();
+  const owner = localStorage.getItem(accountDataOwnerKey);
+  const dirtyForThisAccount = owner === activeGoogleSub
+    && localStorage.getItem(accountDataDirtyKey()) === "1";
+  if (!remote.data && (!owner || owner === activeGoogleSub)) {
+    accountSyncHydrated = true;
+    await uploadAccountData();
+    return;
+  }
+  if (remote.data && dirtyForThisAccount) {
+    accountSyncHydrated = true;
+    await uploadAccountData();
+    return;
+  }
+
+  let changed = false;
+  for (const key of accountDataKeys) {
+    const value = remote.data?.[key] ?? null;
+    if (localStorage.getItem(key) !== value) changed = true;
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+  }
+  localStorage.setItem(accountDataOwnerKey, activeGoogleSub);
+  localStorage.setItem(accountDataDirtyKey(), "0");
+  accountSyncHydrated = true;
+  if (changed) window.location.reload();
+}
+
 function readSavedArray(key) {
   try {
     const saved = JSON.parse(localStorage.getItem(key) || "[]");
@@ -469,7 +556,7 @@ let readingStepIndex = Number.isInteger(requestedReadingIndex)
   ? Math.min(Math.max(requestedReadingIndex, 0), readingSteps.length - 1)
   : 0;
 let readingHintShown = false;
-if (savedReadingIndex === null) localStorage.setItem(readingProgressKey, String(readingStepIndex));
+if (savedReadingIndex === null) saveAccountValue(readingProgressKey, String(readingStepIndex));
 const previousProgress = JSON.parse(localStorage.getItem("ayb-course-v3") || "{}");
 const savedProgress = currentProgress || {
   ...previousProgress,
@@ -498,7 +585,7 @@ const $ = (id) => document.getElementById(id);
 
 function saveProgress() {
   letterWordPositions[current] = wordIndex;
-  localStorage.setItem("ayb-course-v4", JSON.stringify({
+  saveAccountValue("ayb-course-v4", JSON.stringify({
     current, phase, wordIndex, reviewIndex, topicIndex, mastered: [...mastered], letterWordPositions
   }));
 }
@@ -696,7 +783,7 @@ function addCustomCategory() {
   }
   customPhrasebookCategories.push(category);
   phrasebookCategories.push(category);
-  localStorage.setItem(customCategoriesKey, JSON.stringify(customPhrasebookCategories));
+  saveAccountValue(customCategoriesKey, JSON.stringify(customPhrasebookCategories));
   selectedPhraseCategory = category;
   selectedPhraseLevel = "all";
   phraseIndex = 0;
@@ -729,9 +816,9 @@ function addCustomPhrase() {
   if (!phrasebookCategories.includes(category)) {
     phrasebookCategories.push(category);
     customPhrasebookCategories.push(category);
-    localStorage.setItem(customCategoriesKey, JSON.stringify(customPhrasebookCategories));
+    saveAccountValue(customCategoriesKey, JSON.stringify(customPhrasebookCategories));
   }
-  localStorage.setItem(customPhrasesKey, JSON.stringify(customPhrasebook));
+  saveAccountValue(customPhrasesKey, JSON.stringify(customPhrasebook));
   selectedPhraseCategory = category;
   selectedPhraseLevel = phrase.level;
   phraseIndex = phrasebook.filter((item) => item.category === category && item.level === selectedPhraseLevel).length - 1;
@@ -1043,12 +1130,12 @@ $("photo-nav").addEventListener("click", (event) => { event.preventDefault(); sh
 $("mobile-photo-nav").addEventListener("click", (event) => { event.preventDefault(); showView("photo"); });
 $("reading-previous").addEventListener("click", () => {
   readingStepIndex = Math.max(0, readingStepIndex - 1);
-  localStorage.setItem(readingProgressKey, String(readingStepIndex));
+  saveAccountValue(readingProgressKey, String(readingStepIndex));
   renderReadingSeries();
 });
 $("reading-next").addEventListener("click", () => {
   readingStepIndex = Math.min(readingSteps.length - 1, readingStepIndex + 1);
-  localStorage.setItem(readingProgressKey, String(readingStepIndex));
+  saveAccountValue(readingProgressKey, String(readingStepIndex));
   renderReadingSeries();
 });
 $("reading-hint").addEventListener("click", () => {
@@ -1283,8 +1370,8 @@ $("photo-save-words").addEventListener("click", () => {
   phrasebook.push(...added);
   if (!customPhrasebookCategories.includes("С фотографий")) customPhrasebookCategories.push("С фотографий");
   if (!phrasebookCategories.includes("С фотографий")) phrasebookCategories.push("С фотографий");
-  localStorage.setItem(customCategoriesKey, JSON.stringify(customPhrasebookCategories));
-  localStorage.setItem(customPhrasesKey, JSON.stringify(customPhrasebook));
+  saveAccountValue(customCategoriesKey, JSON.stringify(customPhrasebookCategories));
+  saveAccountValue(customPhrasesKey, JSON.stringify(customPhrasebook));
   selectedPhraseCategory = "С фотографий";
   selectedPhraseLevel = "beginner";
   phraseIndex = 0;
@@ -1352,6 +1439,152 @@ $("install-app-button").addEventListener("click", async () => {
 if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js").catch(() => {});
 }
+
+const accountButton = $("account-button");
+const accountName = $("account-name");
+const accountStatus = $("account-status");
+let googleIdentityReady = false;
+let googleTokenClient = null;
+
+function renderAccount(user) {
+  activeGoogleUser = Boolean(user);
+  activeGoogleSub = user?.sub || null;
+  let accountAvatar = $("account-avatar");
+  if (user) {
+    accountName.textContent = user.name || user.email;
+    accountStatus.textContent = user.email;
+    accountButton.textContent = "Выйти";
+    accountButton.setAttribute("aria-label", "Выйти из аккаунта Google");
+    accountButton.classList.remove("hidden");
+    accountAvatar.textContent = (user.name || user.email || "А").slice(0, 1).toLocaleUpperCase("ru");
+    accountAvatar.classList.remove("account-avatar-image");
+    if (user.picture) {
+      const image = document.createElement("img");
+      image.src = user.picture;
+      image.alt = "";
+      image.className = "avatar account-avatar-image account-avatar-rendered";
+      accountAvatar.replaceWith(image);
+      image.id = "account-avatar";
+    }
+    return;
+  }
+  accountName.textContent = "Мой прогресс";
+  accountStatus.textContent = "Сохраняется на устройстве";
+  accountButton.textContent = "Вход";
+  accountButton.setAttribute("aria-label", "Вход через Google");
+  accountButton.classList.remove("hidden");
+  accountAvatar = $("account-avatar");
+  if (accountAvatar.tagName === "IMG") {
+    const fallback = document.createElement("span");
+    fallback.id = "account-avatar";
+    fallback.className = "avatar";
+    fallback.textContent = "А";
+    accountAvatar.replaceWith(fallback);
+  } else {
+    accountAvatar.replaceChildren("А");
+  }
+}
+
+async function initializeGoogleAuth() {
+  let config;
+  try {
+    const response = await fetch("/api/auth/config");
+    if (!response.ok) throw new Error("Google-вход пока не настроен.");
+    config = await response.json();
+    const sessionResponse = await fetch("/api/auth/session", { credentials: "same-origin" });
+    const session = await sessionResponse.json();
+    renderAccount(session.user);
+    if (session.user) {
+      try {
+        await syncAccountData();
+      } catch (syncError) {
+        accountStatus.title = syncError.message;
+        accountStatus.textContent = "Синхронизация недоступна";
+        accountStatus.classList.add("account-profile-error");
+      }
+    }
+  } catch {
+    accountStatus.textContent = "Вход через Google не настроен";
+    accountStatus.classList.add("account-profile-error");
+    accountButton.disabled = true;
+    accountButton.title = "Нужны GOOGLE_CLIENT_ID и AUTH_SESSION_SECRET";
+    return;
+  }
+
+  const setup = () => {
+    if (googleTokenClient || !window.google?.accounts?.oauth2) return;
+    googleTokenClient = window.google.accounts.oauth2.initTokenClient({
+      client_id: config.clientId,
+      scope: "openid email profile",
+      prompt: "select_account",
+      callback: async ({ access_token: accessToken, error }) => {
+        if (error || !accessToken) {
+          accountStatus.textContent = "Google не завершил вход. Попробуйте ещё раз.";
+          accountStatus.classList.add("account-profile-error");
+          return;
+        }
+        accountStatus.textContent = "Проверяем аккаунт…";
+        accountStatus.classList.remove("account-profile-error");
+        try {
+          const response = await fetch("/api/auth/google", {
+            method: "POST", credentials: "same-origin",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ accessToken })
+          });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || "Не удалось войти.");
+          renderAccount(result.user);
+          try {
+            await syncAccountData();
+          } catch (syncError) {
+            accountStatus.title = syncError.message;
+            accountStatus.textContent = "Синхронизация недоступна";
+            accountStatus.classList.add("account-profile-error");
+          }
+        } catch (requestError) {
+          accountStatus.textContent = requestError.message;
+          accountStatus.classList.add("account-profile-error");
+        }
+      },
+      error_callback: ({ type }) => {
+        accountStatus.textContent = type === "popup_failed_to_open"
+          ? "Разрешите всплывающее окно Google и попробуйте ещё раз."
+          : "Окно входа Google закрыто.";
+        accountStatus.classList.add("account-profile-error");
+      }
+    });
+    googleIdentityReady = true;
+    accountButton.disabled = false;
+    accountButton.title = "Войти через Google";
+  };
+  const googleScript = document.querySelector('script[src^="https://accounts.google.com/gsi/client"]');
+  if (window.google?.accounts?.oauth2) setup();
+  else googleScript?.addEventListener("load", setup, { once: true });
+
+}
+
+accountButton.addEventListener("click", async () => {
+  if (activeGoogleUser) {
+    if (accountSyncTimer) {
+      clearTimeout(accountSyncTimer);
+      accountSyncTimer = null;
+      try { await uploadAccountData(); } catch (error) { accountStatus.title = error.message; }
+    }
+    await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
+    renderAccount(null);
+    return;
+  }
+  if (!googleIdentityReady) {
+    accountStatus.textContent = "Google пока не загрузился. Проверь соединение и нажми ещё раз.";
+    accountStatus.classList.add("account-profile-error");
+    return;
+  }
+  accountStatus.textContent = "Выберите аккаунт Google для входа.";
+  accountStatus.classList.remove("account-profile-error");
+  googleTokenClient.requestAccessToken({ prompt: "select_account" });
+});
+
+initializeGoogleAuth();
 
 render();
 renderPracticePicker();

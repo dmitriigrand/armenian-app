@@ -1,2 +1,4 @@
 # Copy this file to .dev.vars and add your Google Cloud API key.
 GOOGLE_CLOUD_API_KEY=replace-with-your-Google-Cloud-API-key
+GOOGLE_CLIENT_ID=replace-with-your-Google-OAuth-client-id
+AUTH_SESSION_SECRET=replace-with-a-long-random-session-secret

@@ -253,3 +253,10 @@
   .phrase-card-meta{align-items:flex-start;flex-direction:column}
   .phrase-badges{justify-content:start}
 }
+.account-button{min-height:34px;min-width:58px;border:0;background:#d9503d;color:#fff;border-radius:9px;padding:8px 13px;font:600 11px "DM Sans",sans-serif;white-space:nowrap;cursor:pointer;box-shadow:0 4px 10px #d9503d2c;transition:background .2s,transform .2s}.account-button:hover{background:#c94534;transform:translateY(-1px)}.account-button:disabled{opacity:.6;cursor:wait;transform:none}.account-copy{min-width:0;flex:1}.account-copy strong,.account-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.account-avatar-image{object-fit:cover}.account-profile-error{color:#b34535!important}
+@media(max-width:520px){
+  .topbar{height:auto;min-height:57px;gap:6px;padding:8px 0}
+  .breadcrumbs{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .top-actions{flex:0 0 auto;min-width:0;gap:7px}
+  .level-pill,.help-button{display:none}
+}

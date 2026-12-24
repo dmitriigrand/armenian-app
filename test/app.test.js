@@ -31,6 +31,11 @@ test("HTML содержит элементы, которыми управляе�
   assert.match(htmlSource, /id="add-custom-phrase"/);
   assert.match(htmlSource, /rel="manifest" href="\.\/manifest\.webmanifest"/);
   assert.match(htmlSource, /id="install-app-button"/);
+  assert.match(htmlSource, /<button class="account-button" id="account-button" type="button" aria-label="Вход через Google">Вход<\/button>/);
+  assert.doesNotMatch(htmlSource, /google-button-host/);
+  assert.match(appSource, /accounts\.oauth2\.initTokenClient/);
+  assert.match(appSource, /googleTokenClient\.requestAccessToken/);
+  assert.doesNotMatch(appSource, /accounts\.id\.prompt/);
 });
 
 test("Android PWA manifest has standalone mode and required icon sizes", () => {
@@ -44,8 +49,9 @@ test("Android PWA manifest has standalone mode and required icon sizes", () => {
   assert.ok(iconSizes.includes("192x192"));
   assert.ok(iconSizes.includes("512x512"));
   assert.match(serviceWorkerSource, /cache\.addAll\(APP_SHELL\)/);
-  assert.match(serviceWorkerSource, /armenian-abv-shell-v12/);
+  assert.match(serviceWorkerSource, /armenian-abv-shell-v18/);
   assert.match(serviceWorkerSource, /ayb-android-/);
+  assert.match(serviceWorkerSource, /url\.pathname\.startsWith\("\/api\/"\)/);
   assert.match(serviceWorkerSource, /request\.mode === "navigate"/);
 
   for (const icon of manifest.icons) {

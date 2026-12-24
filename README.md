@@ -12,6 +12,10 @@ node scripts/dev-server.mjs
 
 Откройте <http://127.0.0.1:8788/>. Для фото-перевода нужен ключ Google Cloud; см. [CLOUDFLARE.md](CLOUDFLARE.md). Без ключа остальные разделы приложения работают, но OCR и перевод недоступны.
 
+Чтобы включить вход через Google локально, настрой OAuth Web client и добавь `GOOGLE_CLIENT_ID` и `AUTH_SESSION_SECRET` в `.dev.vars` (пример — в `dev.vars.example`). Настройка опубликованной версии описана в [CLOUDFLARE.md](CLOUDFLARE.md).
+
+Прогресс курса, чтение и свой разговорник синхронизируются с аккаунтом через D1. Для опубликованной версии настрой binding `SCAN_LIMITS_DB` и примени миграцию `migrations/0003_user_app_data.sql`. В локальном `node scripts/dev-server.mjs` серверное хранилище действует только до остановки процесса; браузерная копия данных остаётся в `localStorage`.
+
 ## Проверка и сборка
 
 ```sh
