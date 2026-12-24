@@ -8,6 +8,7 @@ const appSource = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
 const htmlSource = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 const manifestSource = fs.readFileSync(path.join(__dirname, "..", "manifest.webmanifest"), "utf8");
 const serviceWorkerSource = fs.readFileSync(path.join(__dirname, "..", "sw.js"), "utf8");
+const cloudflareBuildSource = fs.readFileSync(path.join(__dirname, "..", "scripts", "build-cloudflare.mjs"), "utf8");
 
 test("HTML содержит элементы, которыми управляет приложение", () => {
   assert.match(htmlSource, /id="answer-panel"/);
@@ -49,10 +50,14 @@ test("Android PWA manifest has standalone mode and required icon sizes", () => {
   assert.ok(iconSizes.includes("192x192"));
   assert.ok(iconSizes.includes("512x512"));
   assert.match(serviceWorkerSource, /cache\.addAll\(APP_SHELL\)/);
-  assert.match(serviceWorkerSource, /armenian-abv-shell-v18/);
+  assert.match(serviceWorkerSource, /armenian-abv-shell-__BUILD_VERSION__/);
+  assert.match(cloudflareBuildSource, /createHash\("sha256"\)/);
+  assert.match(cloudflareBuildSource, /replaceAll\("__BUILD_VERSION__", releaseVersion\)/);
   assert.match(serviceWorkerSource, /ayb-android-/);
   assert.match(serviceWorkerSource, /url\.pathname\.startsWith\("\/api\/"\)/);
-  assert.match(serviceWorkerSource, /request\.mode === "navigate"/);
+  assert.match(serviceWorkerSource, /request\.mode === "navigate" \|\| url\.pathname\.endsWith\("\/index\.html"\)/);
+  assert.match(serviceWorkerSource, /fetch\(request, \{ cache: "no-cache" \}\)/);
+  assert.match(serviceWorkerSource, /await cache\.match\("\.\/index\.html"\)/);
 
   for (const icon of manifest.icons) {
     const iconPath = path.join(__dirname, "..", icon.src.replace(/^\.\//, ""));
@@ -60,6 +65,47 @@ test("Android PWA manifest has standalone mode and required icon sizes", () => {
     const png = fs.readFileSync(iconPath);
     assert.equal(png.readUInt32BE(16), Number(icon.sizes.split("x")[0]));
   }
+});
+
+test("Service Worker обновляет страницу из сети и использует кэш при офлайне", async () => {
+  const listeners = {};
+  const cacheEntries = new Map();
+  const fetchCalls = [];
+  const cache = {
+    async match(request) { return cacheEntries.get(typeof request === "string" ? request : request.url); },
+    async put(request, response) { cacheEntries.set(typeof request === "string" ? request : request.url, response); }
+  };
+  const self = {
+    location: { origin: "https://armenian.example" },
+    addEventListener(type, listener) { listeners[type] = listener; },
+    skipWaiting() {},
+    clients: { claim() {} }
+  };
+  let fetchImplementation = async (...args) => {
+    fetchCalls.push(args);
+    return { ok: true, type: "basic", body: "latest", clone() { return this; } };
+  };
+  vm.runInNewContext(serviceWorkerSource, {
+    self,
+    caches: { open: async () => cache, keys: async () => [], delete: async () => true },
+    fetch: (...args) => fetchImplementation(...args),
+    URL
+  });
+
+  const request = { method: "GET", url: "https://armenian.example/", mode: "navigate" };
+  let responsePromise;
+  listeners.fetch({ request, respondWith(promise) { responsePromise = promise; } });
+  const networkResponse = await responsePromise;
+  assert.equal(networkResponse.body, "latest");
+  assert.equal(fetchCalls[0][1].cache, "no-cache");
+  assert.equal(cacheEntries.get(request.url), networkResponse);
+
+  const cachedResponse = { body: "cached" };
+  cacheEntries.delete(request.url);
+  cacheEntries.set("./index.html", cachedResponse);
+  fetchImplementation = async () => { throw new Error("offline"); };
+  listeners.fetch({ request, respondWith(promise) { responsePromise = promise; } });
+  assert.equal(await responsePromise, cachedResponse);
 });
 
 function createApp(savedProgress = null, legacyProgress = null, savedPhrases = null, savedCategories = null, savedReadingProgress = null, clipboard = null) {

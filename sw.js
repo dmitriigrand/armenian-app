@@ -1,4 +1,4 @@
-const CACHE_NAME = "armenian-abv-shell-v18";
+const CACHE_NAME = "armenian-abv-shell-__BUILD_VERSION__";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -33,6 +33,20 @@ self.addEventListener("fetch", (event) => {
 
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
+    const isNavigation = request.mode === "navigate" || url.pathname.endsWith("/index.html");
+
+    if (isNavigation) {
+      try {
+        const response = await fetch(request, { cache: "no-cache" });
+        if (response.ok && response.type === "basic") await cache.put(request, response.clone());
+        return response;
+      } catch (error) {
+        const fallback = await cache.match(request) || await cache.match("./index.html") || await cache.match("./");
+        if (fallback) return fallback;
+        throw error;
+      }
+    }
+
     const cached = await cache.match(request);
     if (cached) return cached;
 
@@ -41,7 +55,6 @@ self.addEventListener("fetch", (event) => {
       if (response.ok && response.type === "basic") await cache.put(request, response.clone());
       return response;
     } catch (error) {
-      if (request.mode === "navigate") return cache.match("./index.html");
       throw error;
     }
   })());
