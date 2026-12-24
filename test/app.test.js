@@ -31,7 +31,8 @@ test("HTML содержит элементы, которыми управляе�
   assert.match(htmlSource, /id="add-custom-phrase"/);
   assert.match(htmlSource, /rel="manifest" href="\.\/manifest\.webmanifest"/);
   assert.match(htmlSource, /id="install-app-button"/);
-  assert.match(htmlSource, /id="account-button"[^>]*>[^<]*<\/button><span class="google-button-host"/);
+  assert.match(htmlSource, /<button class="account-button" id="account-button" type="button" aria-label="Вход через Google">Вход<\/button>/);
+  assert.doesNotMatch(htmlSource, /google-button-host/);
 });
 
 test("Android PWA manifest has standalone mode and required icon sizes", () => {
