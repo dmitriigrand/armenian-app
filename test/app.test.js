@@ -14,6 +14,14 @@ test("HTML содержит элементы, которыми управляе�
   assert.match(htmlSource, /id="word-card"/);
   assert.match(htmlSource, /id="exercise-answer"/);
   assert.match(htmlSource, /id="phrasebook"/);
+  assert.match(htmlSource, /id="photo-dictionary"/);
+  assert.match(htmlSource, /id="photo-nav"/);
+  assert.match(htmlSource, /id="photo-input"/);
+  assert.match(htmlSource, /id="photo-input" class="photo-input" type="file" accept="image\/\*"/);
+  assert.doesNotMatch(htmlSource, /id="photo-input"[^>]*capture=/);
+  assert.match(htmlSource, /id="photo-paste"/);
+  assert.match(htmlSource, /id="photo-scan"/);
+  assert.match(htmlSource, /id="photo-save-words"/);
   assert.match(htmlSource, /id="reading-series"/);
   assert.match(htmlSource, /id="reading-next"/);
   assert.match(htmlSource, /id="mobile-reading-nav"/);
@@ -29,13 +37,15 @@ test("Android PWA manifest has standalone mode and required icon sizes", () => {
   const manifest = JSON.parse(manifestSource);
   const iconSizes = manifest.icons.flatMap((icon) => icon.sizes.split(" "));
 
-  assert.equal(manifest.short_name, "Айб");
+  assert.equal(manifest.name, "Армянский АБВ");
+  assert.equal(manifest.short_name, "АБВ");
   assert.equal(manifest.display, "standalone");
   assert.equal(manifest.start_url, "./");
   assert.ok(iconSizes.includes("192x192"));
   assert.ok(iconSizes.includes("512x512"));
   assert.match(serviceWorkerSource, /cache\.addAll\(APP_SHELL\)/);
-  assert.match(serviceWorkerSource, /ayb-android-shell-v10/);
+  assert.match(serviceWorkerSource, /armenian-abv-shell-v12/);
+  assert.match(serviceWorkerSource, /ayb-android-/);
   assert.match(serviceWorkerSource, /request\.mode === "navigate"/);
 
   for (const icon of manifest.icons) {
@@ -46,12 +56,13 @@ test("Android PWA manifest has standalone mode and required icon sizes", () => {
   }
 });
 
-function createApp(savedProgress = null, legacyProgress = null, savedPhrases = null, savedCategories = null, savedReadingProgress = null) {
+function createApp(savedProgress = null, legacyProgress = null, savedPhrases = null, savedCategories = null, savedReadingProgress = null, clipboard = null) {
   const elements = new Map();
   const storage = new Map();
   const spoken = [];
   const opened = [];
   const windowListeners = {};
+  const documentListeners = {};
   const serviceWorkerRegistrations = [];
   const rowCache = { markup: null, nodes: [] };
   const answerCache = { markup: null, nodes: [] };
@@ -102,6 +113,7 @@ function createApp(savedProgress = null, legacyProgress = null, savedPhrases = n
   }
 
   const document = {
+    addEventListener(type, callback) { documentListeners[type] = callback; },
     getElementById(id) {
       if (!elements.has(id)) elements.set(id, new Element(id));
       return elements.get(id);
@@ -158,6 +170,8 @@ function createApp(savedProgress = null, legacyProgress = null, savedPhrases = n
     constructor(text) { this.text = text; }
   }
 
+  const navigator = { serviceWorker: { register: (url) => { serviceWorkerRegistrations.push(url); return Promise.resolve(); } } };
+  if (clipboard) navigator.clipboard = clipboard;
   const context = {
     document,
     localStorage: {
@@ -170,8 +184,10 @@ function createApp(savedProgress = null, legacyProgress = null, savedPhrases = n
       open: (...args) => opened.push(args),
       addEventListener: (type, callback) => { windowListeners[type] = callback; }
     },
-    navigator: { serviceWorker: { register: (url) => { serviceWorkerRegistrations.push(url); return Promise.resolve(); } } },
+    navigator,
     SpeechSynthesisUtterance,
+    URL: { createObjectURL: (file) => `blob:${file.name || "clipboard-image"}`, revokeObjectURL() {} },
+    File,
     Set,
     JSON,
     String,
@@ -179,7 +195,7 @@ function createApp(savedProgress = null, legacyProgress = null, savedPhrases = n
   };
   vm.runInNewContext(appSource, context, { filename: "app.js" });
   return {
-    document, elements, storage, spoken, opened, windowListeners, serviceWorkerRegistrations,
+    document, elements, storage, spoken, opened, windowListeners, documentListeners, serviceWorkerRegistrations,
     inspectLessons: () => JSON.parse(vm.runInNewContext(
       "JSON.stringify(lessons.map(({capital, lower, words, translation, illustrationCaption, description}) => ({capital, lower, words, translation, illustrationCaption, description})))", context
     )),
@@ -205,6 +221,35 @@ function createApp(savedProgress = null, legacyProgress = null, savedPhrases = n
     selectLetter: (index) => vm.runInNewContext(`selectLetter(${index})`, context)
   };
 }
+
+test("вставка изображения через системное событие paste добавляет его в фото-перевод", () => {
+  const app = createApp();
+  const image = { type: "image/png", name: "clipboard.png" };
+  let prevented = false;
+
+  app.documentListeners.paste({
+    clipboardData: { items: [{ kind: "file", type: "image/png", getAsFile: () => image }] },
+    preventDefault() { prevented = true; }
+  });
+
+  assert.equal(prevented, true);
+  assert.equal(app.elements.get("photo-status").textContent, "Выбрано: clipboard.png");
+  assert.equal(app.elements.get("photo-scan").disabled, false);
+  assert.equal(app.elements.get("photo-preview").src, "blob:clipboard.png");
+});
+
+test("кнопка вставки читает PNG из системного буфера", async () => {
+  const imageBlob = new Blob(["clipboard image"], { type: "image/png" });
+  const app = createApp(null, null, null, null, null, {
+    read: async () => [{ types: ["image/png"], getType: async () => imageBlob }]
+  });
+
+  await app.elements.get("photo-paste").click();
+
+  assert.equal(app.elements.get("photo-status").textContent, "Выбрано: screenshot.png");
+  assert.equal(app.elements.get("photo-scan").disabled, false);
+  assert.equal(app.elements.get("photo-preview").src, "blob:screenshot.png");
+});
 
 function chooseCorrectAnswer(document, elements) {
   const options = document.querySelectorAll(".answer-option");
