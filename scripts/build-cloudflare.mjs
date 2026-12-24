@@ -19,4 +19,4 @@ for (const file of publishFiles) {
   await cp(join(appDirectory, file), join(outputDirectory, file), { recursive: true });
 }
 
-console.log(`Cloudflare Pages assets prepared in ${outputDirectory}`);
+console.log(`Cloudflare assets prepared in ${outputDirectory}`);

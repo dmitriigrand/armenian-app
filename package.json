@@ -4,6 +4,11 @@
   "scripts": {
     "build": "node --test && node scripts/build-cloudflare.mjs",
     "test": "node --test",
-    "dev": "node scripts/dev-server.mjs"
+    "dev": "node scripts/dev-server.mjs",
+    "worker:db:local": "wrangler d1 migrations apply armenian-abv-limits --local",
+    "worker:dev": "wrangler dev --ip 127.0.0.1 --port 8791"
+  },
+  "devDependencies": {
+    "wrangler": "4.173.1"
   }
 }
