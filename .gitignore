@@ -4,3 +4,5 @@
 /.dev.vars*
 /.env*
 !/.env.example
+/.codex-attachments/
+/CHANGELOG.md
