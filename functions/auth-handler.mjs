@@ -103,7 +103,10 @@ export async function handleAuthRequest(request, env = {}, fetchImpl = fetch) {
   const url = new URL(request.url);
   if (url.pathname === "/api/auth/data") return handleUserDataRequest(request, env);
   if (url.pathname === "/api/auth/config" && request.method === "GET") {
-    return env.GOOGLE_CLIENT_ID && env.AUTH_SESSION_SECRET ? json({ clientId: env.GOOGLE_CLIENT_ID }) : json({ error: "Google-вход пока не настроен." }, 503);
+    const missing = ["GOOGLE_CLIENT_ID", "AUTH_SESSION_SECRET"].filter((name) => !env[name]);
+    return missing.length === 0
+      ? json({ clientId: env.GOOGLE_CLIENT_ID })
+      : json({ error: "Google-вход пока не настроен.", missing }, 503);
   }
   if (url.pathname === "/api/auth/session" && request.method === "GET") {
     if (!env.AUTH_SESSION_SECRET) return json({ user: null });
