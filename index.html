@@ -42,14 +42,14 @@
 
         <div class="sidebar-bottom">
           <div class="streak-card"><span class="streak-flame">✦</span><div><strong>Начни свой путь</strong><small>Один урок — уже победа</small></div></div>
-          <div class="profile"><span class="avatar">А</span><span><strong>Мой прогресс</strong><small>Начинающий</small></span><span class="profile-more">···</span></div>
+          <div class="profile" id="account-profile"><span class="avatar" id="account-avatar">А</span><span class="account-copy"><strong id="account-name">Мой прогресс</strong><small id="account-status">Начинающий</small></span></div>
         </div>
       </aside>
 
       <main id="top" class="main-content">
         <header class="topbar">
           <div class="breadcrumbs"><span>Армянский</span><span class="crumb-slash">/</span><strong id="breadcrumb-title">Уроки по алфавиту</strong></div>
-          <div class="top-actions"><button class="install-app-button hidden" id="install-app-button" type="button"><span aria-hidden="true">↓</span><span>Установить</span></button><span class="level-pill"><span>✦</span> Начало пути</span><button class="help-button" aria-label="Помощь">?</button></div>
+          <div class="top-actions"><button class="account-button" id="account-button" type="button">Войти через Google</button><span class="google-button-host" id="google-button-host"></span><button class="install-app-button hidden" id="install-app-button" type="button"><span aria-hidden="true">↓</span><span>Установить</span></button><span class="level-pill"><span>✦</span> Начало пути</span><button class="help-button" aria-label="Помощь">?</button></div>
         </header>
 
         <nav class="mobile-tabs" aria-label="Разделы приложения">
@@ -251,6 +251,7 @@
         <footer class="page-footer"><span>Сделано с любовью к языку <span class="heart">♥</span></span><span>Ա · Բ · Գ</span></footer>
       </main>
     </div>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
     <script src="app.js"></script>
   </body>
 </html>

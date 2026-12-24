@@ -3,9 +3,11 @@ import { readFile } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { handleScanRequest } from "../functions/scan-handler.mjs";
+import { handleAuthRequest } from "../functions/auth-handler.mjs";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const localRateLimitValues = new Map();
+const localUserDataValues = new Map();
 const localRateLimitStore = {
   prepare(sql) {
     return {
@@ -77,6 +79,27 @@ const server = createServer(async (request, response) => {
     response.end(await result.text());
     return;
   }
+  if (url.pathname.startsWith("/api/auth/")) {
+    const chunks = [];
+    let total = 0;
+    for await (const chunk of request) {
+      total += chunk.length;
+      if (total > 132 * 1024) {
+        response.writeHead(413, { "content-type": "application/json; charset=utf-8" }).end(JSON.stringify({ error: "Запрос слишком большой." }));
+        return;
+      }
+      chunks.push(chunk);
+    }
+    const localRequest = new Request(`http://127.0.0.1${url.pathname}${url.search}`, {
+      method: request.method,
+      headers: { "content-type": request.headers["content-type"] || "application/json", cookie: request.headers.cookie || "" },
+      body: request.method === "GET" || request.method === "HEAD" ? undefined : Buffer.concat(chunks)
+    });
+    const result = await handleAuthRequest(localRequest, { ...localEnvironment, USER_DATA_STORE: localUserDataValues });
+    response.writeHead(result.status, Object.fromEntries(result.headers));
+    response.end(await result.text());
+    return;
+  }
 
   let requestedPath = decodeURIComponent(url.pathname === "/" ? "/index.html" : url.pathname);
   let filePath = resolve(root, `.${requestedPath}`);
@@ -97,4 +120,5 @@ const port = Number(process.env.PORT || 8788);
 server.listen(port, "127.0.0.1", () => {
   console.log(`Армянский АБВ локально: http://127.0.0.1:${port}/ (PID ${process.pid})`);
   if (!localEnvironment.GOOGLE_CLOUD_API_KEY) console.log("Для OCR и перевода добавь GOOGLE_CLOUD_API_KEY в .dev.vars.");
+  if (!localEnvironment.GOOGLE_CLIENT_ID || !localEnvironment.AUTH_SESSION_SECRET) console.log("Для входа через Google добавь GOOGLE_CLIENT_ID и AUTH_SESSION_SECRET в .dev.vars.");
 });

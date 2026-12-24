@@ -253,3 +253,5 @@
   .phrase-card-meta{align-items:flex-start;flex-direction:column}
   .phrase-badges{justify-content:start}
 }
+.account-button{border:0;background:#fff0eb;color:#d9503d;border-radius:7px;padding:7px 9px;font:600 10px "DM Sans",sans-serif;cursor:pointer}.account-copy{min-width:0;flex:1}.account-copy strong,.account-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.account-avatar-image{object-fit:cover}.account-profile-error{color:#b34535!important}
+.google-button-host{display:inline-flex;align-items:center;min-height:32px}.google-button-host iframe{max-width:100%}
