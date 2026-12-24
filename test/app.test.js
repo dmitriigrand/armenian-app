@@ -51,6 +51,7 @@ test("Android PWA manifest has standalone mode and required icon sizes", () => {
   assert.match(serviceWorkerSource, /cache\.addAll\(APP_SHELL\)/);
   assert.match(serviceWorkerSource, /armenian-abv-shell-v18/);
   assert.match(serviceWorkerSource, /ayb-android-/);
+  assert.match(serviceWorkerSource, /url\.pathname\.startsWith\("\/api\/"\)/);
   assert.match(serviceWorkerSource, /request\.mode === "navigate"/);
 
   for (const icon of manifest.icons) {
