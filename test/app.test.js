@@ -73,6 +73,7 @@ function createApp(savedProgress = null, legacyProgress = null, savedPhrases = n
   const rowCache = { markup: null, nodes: [] };
   const answerCache = { markup: null, nodes: [] };
   const practiceHintCache = { markup: null, nodes: [] };
+  const alphabetCache = { markup: null, nodes: [] };
   if (savedProgress !== null) storage.set("ayb-course-v4", savedProgress);
   if (legacyProgress !== null) storage.set("ayb-course-v3", legacyProgress);
   if (savedPhrases !== null) storage.set("ayb-custom-phrasebook-v1", JSON.stringify(savedPhrases));
@@ -106,6 +107,8 @@ function createApp(savedProgress = null, legacyProgress = null, savedPhrases = n
         }
       };
     }
+
+    scrollIntoView() {}
 
     addEventListener(type, callback) {
       this.listeners[type] = callback;
@@ -142,6 +145,17 @@ function createApp(savedProgress = null, legacyProgress = null, savedPhrases = n
           return button;
         });
         return rowCache.nodes;
+      }
+      if (selector === ".alphabet-letter") {
+        const markup = elements.get("alphabet-letter-grid").innerHTML;
+        if (markup === alphabetCache.markup) return alphabetCache.nodes;
+        alphabetCache.markup = markup;
+        alphabetCache.nodes = [...markup.matchAll(/<button class="alphabet-letter" type="button" data-letter="(\d+)"[^>]*>/g)].map((match) => {
+          const button = new Element();
+          button.dataset.letter = match[1];
+          return button;
+        });
+        return alphabetCache.nodes;
       }
       if (selector === ".answer-option") {
         const markup = elements.get("answer-options").innerHTML;
@@ -367,6 +381,20 @@ test("можно выбрать любую букву и открыть её с�
   assert.equal(elements.get("letter-capital").textContent, "Գ");
   assert.match(elements.get("exercise-word").textContent, /Գ/);
   assert.match(elements.get("exercise-count").textContent, /1 ИЗ 20/);
+});
+
+test("раздел Буквы показывает весь алфавит и открывает карточку выбранной буквы", () => {
+  const { elements, document } = createApp();
+  assert.equal((elements.get("alphabet-letter-grid").innerHTML.match(/class="alphabet-letter"/g) || []).length, 39);
+  elements.get("mobile-letters-nav").listeners.click({ preventDefault() {} });
+  assert.equal(elements.get("letters").classes.has("hidden"), false);
+  assert.equal(elements.get("lessons").classes.has("hidden"), true);
+
+  document.querySelectorAll(".alphabet-letter")[38].click();
+  assert.equal(elements.get("letter-capital").textContent, "Ֆ");
+  assert.equal(elements.get("letter-lower").textContent, "ֆ");
+  assert.equal(elements.get("letters").classes.has("hidden"), true);
+  assert.equal(elements.get("lessons").classes.has("hidden"), false);
 });
 
 test("позиция в словах сохраняется отдельно для каждой выбранной буквы", () => {
