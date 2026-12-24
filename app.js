@@ -1441,7 +1441,6 @@ if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
 }
 
 const accountButton = $("account-button");
-const googleButtonHost = $("google-button-host");
 const accountName = $("account-name");
 const accountStatus = $("account-status");
 let googleIdentityReady = false;
@@ -1454,8 +1453,8 @@ function renderAccount(user) {
     accountName.textContent = user.name || user.email;
     accountStatus.textContent = user.email;
     accountButton.textContent = "Выйти";
+    accountButton.setAttribute("aria-label", "Выйти из аккаунта Google");
     accountButton.classList.remove("hidden");
-    googleButtonHost.classList.add("hidden");
     accountAvatar.textContent = (user.name || user.email || "А").slice(0, 1).toLocaleUpperCase("ru");
     accountAvatar.classList.remove("account-avatar-image");
     if (user.picture) {
@@ -1470,13 +1469,9 @@ function renderAccount(user) {
   }
   accountName.textContent = "Мой прогресс";
   accountStatus.textContent = "Сохраняется на устройстве";
-  accountButton.textContent = "Выйти";
-  if (googleIdentityReady) {
-    accountButton.classList.add("hidden");
-    googleButtonHost.classList.remove("hidden");
-  } else {
-    accountButton.textContent = "Войти через Google";
-  }
+  accountButton.textContent = "Вход";
+  accountButton.setAttribute("aria-label", "Вход через Google");
+  accountButton.classList.remove("hidden");
   accountAvatar = $("account-avatar");
   if (accountAvatar.tagName === "IMG") {
     const fallback = document.createElement("span");
@@ -1518,6 +1513,8 @@ async function initializeGoogleAuth() {
   const setup = () => {
     if (googleIdentityReady || !window.google?.accounts?.id) return;
     googleIdentityReady = true;
+    accountButton.disabled = false;
+    accountButton.title = "Войти через Google";
     window.google.accounts.id.initialize({
       client_id: config.clientId,
       callback: async ({ credential }) => {
@@ -1544,12 +1541,6 @@ async function initializeGoogleAuth() {
         }
       }
     });
-    if (!activeGoogleUser) {
-      window.google.accounts.id.renderButton(googleButtonHost, {
-        theme: "outline", size: "medium", text: "signin_with", shape: "pill", logo_alignment: "left", width: "180", locale: "ru"
-      });
-      accountButton.classList.add("hidden");
-    }
   };
   const googleScript = document.querySelector('script[src^="https://accounts.google.com/gsi/client"]');
   if (window.google?.accounts?.id) setup();
@@ -1566,19 +1557,21 @@ accountButton.addEventListener("click", async () => {
     }
     await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
     renderAccount(null);
-    if (googleIdentityReady) {
-      accountButton.classList.add("hidden");
-      googleButtonHost.replaceChildren();
-      window.google.accounts.id.renderButton(googleButtonHost, {
-        theme: "outline", size: "medium", text: "signin_with", shape: "pill", logo_alignment: "left", width: "180", locale: "ru"
-      });
-    }
     return;
   }
-  accountStatus.textContent = googleIdentityReady
-    ? "Нажми кнопку Google, чтобы выбрать аккаунт."
-    : "Google пока не загрузился. Проверь соединение и нажми ещё раз.";
-  accountStatus.classList.toggle("account-profile-error", !googleIdentityReady);
+  if (!googleIdentityReady) {
+    accountStatus.textContent = "Google пока не загрузился. Проверь соединение и нажми ещё раз.";
+    accountStatus.classList.add("account-profile-error");
+    return;
+  }
+  accountStatus.textContent = "Выберите аккаунт Google для входа.";
+  accountStatus.classList.remove("account-profile-error");
+  window.google.accounts.id.prompt((notification) => {
+    if (notification.isNotDisplayed()) {
+      accountStatus.textContent = "Google не открыл окно входа. Попробуйте ещё раз.";
+      accountStatus.classList.add("account-profile-error");
+    }
+  });
 });
 
 initializeGoogleAuth();
