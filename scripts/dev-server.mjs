@@ -109,7 +109,9 @@ const server = createServer(async (request, response) => {
   }
   try {
     const contents = await readFile(filePath);
-    response.writeHead(200, { "content-type": mimeTypes[extname(filePath)] || "application/octet-stream" });
+    const headers = { "content-type": mimeTypes[extname(filePath)] || "application/octet-stream" };
+    if (extname(filePath) === ".html") headers["cross-origin-opener-policy"] = "same-origin-allow-popups";
+    response.writeHead(200, headers);
     response.end(contents);
   } catch {
     response.writeHead(404, { "content-type": "text/plain; charset=utf-8" }).end("Not found");

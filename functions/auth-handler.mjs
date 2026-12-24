@@ -120,14 +120,42 @@ export async function handleAuthRequest(request, env = {}, fetchImpl = fetch) {
   if (url.pathname !== "/api/auth/google" || request.method !== "POST") return json({ error: "Метод не поддерживается." }, 405);
   if (!env.GOOGLE_CLIENT_ID || !env.AUTH_SESSION_SECRET) return json({ error: "Google-вход пока не настроен. Добавь GOOGLE_CLIENT_ID и AUTH_SESSION_SECRET." }, 503);
 
-  let credential;
-  try { credential = (await request.json()).credential; } catch { return json({ error: "Не удалось прочитать ответ Google." }, 400); }
-  if (typeof credential !== "string" || credential.length > 10000) return json({ error: "Google не вернул данные входа." }, 400);
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "Не удалось прочитать ответ Google." }, 400); }
+  const credential = body?.credential;
+  const accessToken = body?.accessToken;
+  if (typeof credential !== "string" && typeof accessToken !== "string") return json({ error: "Google не вернул данные входа." }, 400);
+  if ((credential && credential.length > 10000) || (accessToken && accessToken.length > 10000)) {
+    return json({ error: "Google не вернул данные входа." }, 400);
+  }
   try {
-    const verifyResponse = await fetchImpl(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`);
-    const identity = await verifyResponse.json();
-    if (!verifyResponse.ok || identity.aud !== env.GOOGLE_CLIENT_ID || !["https://accounts.google.com", "accounts.google.com"].includes(identity.iss) || !["true", true].includes(identity.email_verified) || !identity.sub || !identity.email || Number(identity.exp) * 1000 <= Date.now()) {
-      return json({ error: "Не удалось подтвердить аккаунт Google." }, 401);
+    let identity;
+    if (accessToken) {
+      const verifyResponse = await fetchImpl("https://oauth2.googleapis.com/tokeninfo", {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ access_token: accessToken })
+      });
+      const tokenInfo = await verifyResponse.json();
+      const scopes = new Set(String(tokenInfo.scope || "").split(/\s+/u));
+      const hasEmailScope = scopes.has("email") || scopes.has("https://www.googleapis.com/auth/userinfo.email");
+      if (!verifyResponse.ok || tokenInfo.aud !== env.GOOGLE_CLIENT_ID || tokenInfo.azp !== env.GOOGLE_CLIENT_ID || !tokenInfo.sub || !hasEmailScope || !scopes.has("openid") || !["true", true].includes(tokenInfo.email_verified) || Number(tokenInfo.exp) * 1000 <= Date.now()) {
+        return json({ error: "Не удалось подтвердить аккаунт Google." }, 401);
+      }
+      const profileResponse = await fetchImpl("https://openidconnect.googleapis.com/v1/userinfo", {
+        headers: { authorization: `Bearer ${accessToken}` }
+      });
+      const profile = await profileResponse.json();
+      if (!profileResponse.ok || profile.sub !== tokenInfo.sub || !profile.email || !["true", true].includes(profile.email_verified)) {
+        return json({ error: "Не удалось подтвердить аккаунт Google." }, 401);
+      }
+      identity = profile;
+    } else {
+      const verifyResponse = await fetchImpl(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`);
+      identity = await verifyResponse.json();
+      if (!verifyResponse.ok || identity.aud !== env.GOOGLE_CLIENT_ID || !["https://accounts.google.com", "accounts.google.com"].includes(identity.iss) || !["true", true].includes(identity.email_verified) || !identity.sub || !identity.email || Number(identity.exp) * 1000 <= Date.now()) {
+        return json({ error: "Не удалось подтвердить аккаунт Google." }, 401);
+      }
     }
     const session = { sub: identity.sub, email: identity.email, name: identity.name || identity.email, picture: identity.picture || "", exp: Date.now() + SESSION_MAX_AGE * 1000 };
     const payload = encode(JSON.stringify(session));

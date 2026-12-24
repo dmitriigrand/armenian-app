@@ -1444,6 +1444,7 @@ const accountButton = $("account-button");
 const accountName = $("account-name");
 const accountStatus = $("account-status");
 let googleIdentityReady = false;
+let googleTokenClient = null;
 
 function renderAccount(user) {
   activeGoogleUser = Boolean(user);
@@ -1511,19 +1512,24 @@ async function initializeGoogleAuth() {
   }
 
   const setup = () => {
-    if (googleIdentityReady || !window.google?.accounts?.id) return;
-    googleIdentityReady = true;
-    accountButton.disabled = false;
-    accountButton.title = "Войти через Google";
-    window.google.accounts.id.initialize({
+    if (googleTokenClient || !window.google?.accounts?.oauth2) return;
+    googleTokenClient = window.google.accounts.oauth2.initTokenClient({
       client_id: config.clientId,
-      callback: async ({ credential }) => {
+      scope: "openid email profile",
+      prompt: "select_account",
+      callback: async ({ access_token: accessToken, error }) => {
+        if (error || !accessToken) {
+          accountStatus.textContent = "Google не завершил вход. Попробуйте ещё раз.";
+          accountStatus.classList.add("account-profile-error");
+          return;
+        }
         accountStatus.textContent = "Проверяем аккаунт…";
+        accountStatus.classList.remove("account-profile-error");
         try {
           const response = await fetch("/api/auth/google", {
             method: "POST", credentials: "same-origin",
             headers: { "content-type": "application/json" },
-            body: JSON.stringify({ credential })
+            body: JSON.stringify({ accessToken })
           });
           const result = await response.json();
           if (!response.ok) throw new Error(result.error || "Не удалось войти.");
@@ -1535,15 +1541,24 @@ async function initializeGoogleAuth() {
             accountStatus.textContent = "Синхронизация недоступна";
             accountStatus.classList.add("account-profile-error");
           }
-        } catch (error) {
-          accountStatus.textContent = error.message;
+        } catch (requestError) {
+          accountStatus.textContent = requestError.message;
           accountStatus.classList.add("account-profile-error");
         }
+      },
+      error_callback: ({ type }) => {
+        accountStatus.textContent = type === "popup_failed_to_open"
+          ? "Разрешите всплывающее окно Google и попробуйте ещё раз."
+          : "Окно входа Google закрыто.";
+        accountStatus.classList.add("account-profile-error");
       }
     });
+    googleIdentityReady = true;
+    accountButton.disabled = false;
+    accountButton.title = "Войти через Google";
   };
   const googleScript = document.querySelector('script[src^="https://accounts.google.com/gsi/client"]');
-  if (window.google?.accounts?.id) setup();
+  if (window.google?.accounts?.oauth2) setup();
   else googleScript?.addEventListener("load", setup, { once: true });
 
 }
@@ -1566,12 +1581,7 @@ accountButton.addEventListener("click", async () => {
   }
   accountStatus.textContent = "Выберите аккаунт Google для входа.";
   accountStatus.classList.remove("account-profile-error");
-  window.google.accounts.id.prompt((notification) => {
-    if (notification.isNotDisplayed()) {
-      accountStatus.textContent = "Google не открыл окно входа. Попробуйте ещё раз.";
-      accountStatus.classList.add("account-profile-error");
-    }
-  });
+  googleTokenClient.requestAccessToken({ prompt: "select_account" });
 });
 
 initializeGoogleAuth();
