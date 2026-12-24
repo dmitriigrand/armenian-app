@@ -21,6 +21,9 @@
     }
   ],
   "previews": {
+    "vars": {
+      "GOOGLE_CLIENT_ID": "282041842674-fq548h6qku8pe6ge66ssdd2ibm9uji1v.apps.googleusercontent.com"
+    },
     "d1_databases": [
       {
         "binding": "SCAN_LIMITS_DB",
