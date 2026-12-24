@@ -253,5 +253,12 @@
   .phrase-card-meta{align-items:flex-start;flex-direction:column}
   .phrase-badges{justify-content:start}
 }
-.account-button{border:0;background:#fff0eb;color:#d9503d;border-radius:7px;padding:7px 9px;font:600 10px "DM Sans",sans-serif;cursor:pointer}.account-copy{min-width:0;flex:1}.account-copy strong,.account-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.account-avatar-image{object-fit:cover}.account-profile-error{color:#b34535!important}
-.google-button-host{display:inline-flex;align-items:center;min-height:32px}.google-button-host iframe{max-width:100%}
+.account-button{min-height:32px;border:0;background:#fff0eb;color:#d9503d;border-radius:7px;padding:7px 9px;font:600 10px "DM Sans",sans-serif;white-space:nowrap;cursor:pointer}.account-copy{min-width:0;flex:1}.account-copy strong,.account-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.account-avatar-image{object-fit:cover}.account-profile-error{color:#b34535!important}
+.google-button-host{display:inline-flex;flex:0 0 180px;align-items:center;width:180px;min-height:32px;overflow:hidden}.google-button-host iframe{display:block;width:180px!important;max-width:100%}
+@media(max-width:520px){
+  .topbar{height:auto;min-height:57px;gap:6px;padding:8px 0}
+  .breadcrumbs{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .top-actions{flex:0 0 auto;min-width:0;gap:7px}
+  .level-pill,.help-button{display:none}
+  .google-button-host{flex-basis:180px;width:180px}
+}

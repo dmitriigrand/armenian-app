@@ -1546,7 +1546,7 @@ async function initializeGoogleAuth() {
     });
     if (!activeGoogleUser) {
       window.google.accounts.id.renderButton(googleButtonHost, {
-        theme: "outline", size: "medium", text: "signin_with", shape: "pill", logo_alignment: "left"
+        theme: "outline", size: "medium", text: "signin_with", shape: "pill", logo_alignment: "left", width: "180", locale: "ru"
       });
       accountButton.classList.add("hidden");
     }
@@ -1570,7 +1570,7 @@ accountButton.addEventListener("click", async () => {
       accountButton.classList.add("hidden");
       googleButtonHost.replaceChildren();
       window.google.accounts.id.renderButton(googleButtonHost, {
-        theme: "outline", size: "medium", text: "signin_with", shape: "pill", logo_alignment: "left"
+        theme: "outline", size: "medium", text: "signin_with", shape: "pill", logo_alignment: "left", width: "180", locale: "ru"
       });
     }
     return;
