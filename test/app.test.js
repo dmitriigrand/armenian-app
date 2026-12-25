@@ -43,8 +43,8 @@ test("Android PWA manifest has standalone mode and required icon sizes", () => {
   const manifest = JSON.parse(manifestSource);
   const iconSizes = manifest.icons.flatMap((icon) => icon.sizes.split(" "));
 
-  assert.equal(manifest.name, "Армянский АБВ");
-  assert.equal(manifest.short_name, "АБВ");
+  assert.equal(manifest.name, "Армянский язык");
+  assert.equal(manifest.short_name, "Армянский");
   assert.equal(manifest.display, "standalone");
   assert.equal(manifest.start_url, "./");
   assert.ok(iconSizes.includes("192x192"));
